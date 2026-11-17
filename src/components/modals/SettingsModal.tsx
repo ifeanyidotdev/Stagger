@@ -869,6 +869,10 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                           placeholder="e.g. John Doe"
                           value={userName}
                           onChange={e => setUserName(e.target.value)}
+                          autoComplete="off"
+                          autoCorrect="off"
+                          autoCapitalize="off"
+                          spellCheck="false"
                         />
                       </div>
 
@@ -884,6 +888,10 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                           placeholder="e.g. john@example.com"
                           value={userEmail}
                           onChange={e => setUserEmail(e.target.value)}
+                          autoComplete="off"
+                          autoCorrect="off"
+                          autoCapitalize="off"
+                          spellCheck="false"
                         />
                       </div>
 
@@ -899,6 +907,10 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                           placeholder="main"
                           value={defaultBranch}
                           onChange={e => setDefaultBranch(e.target.value)}
+                          autoComplete="off"
+                          autoCorrect="off"
+                          autoCapitalize="off"
+                          spellCheck="false"
                         />
                       </div>
                     </div>
@@ -1268,6 +1280,10 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                               value={githubHost}
                               onChange={e => setGithubHost(e.target.value)}
                               style={{ fontFamily: 'var(--font-mono)' }}
+                              autoComplete="off"
+                              autoCorrect="off"
+                              autoCapitalize="off"
+                              spellCheck="false"
                             />
                             <span className="settings-field-hint">
                               Use https://github.com or your GitHub Enterprise Server URL (e.g. https://github.mycompany.com).
@@ -1294,6 +1310,10 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                                 value={githubToken}
                                 onChange={e => setGithubToken(e.target.value)}
                                 style={{ fontFamily: 'var(--font-mono)', paddingRight: '36px' }}
+                                autoComplete="off"
+                                autoCorrect="off"
+                                autoCapitalize="off"
+                                spellCheck="false"
                               />
                               <button
                                 type="button"
@@ -1321,6 +1341,10 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                               value={gitlabHost}
                               onChange={e => setGitlabHost(e.target.value)}
                               style={{ fontFamily: 'var(--font-mono)' }}
+                              autoComplete="off"
+                              autoCorrect="off"
+                              autoCapitalize="off"
+                              spellCheck="false"
                             />
                             <span className="settings-field-hint">
                               Use https://gitlab.com or your self-hosted GitLab instance URL (e.g. https://gitlab.mycompany.com).
@@ -1350,6 +1374,10 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                                 value={gitlabToken}
                                 onChange={e => setGitlabToken(e.target.value)}
                                 style={{ fontFamily: 'var(--font-mono)', paddingRight: '36px' }}
+                                autoComplete="off"
+                                autoCorrect="off"
+                                autoCapitalize="off"
+                                spellCheck="false"
                               />
                               <button
                                 type="button"
@@ -1377,6 +1405,10 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                               value={bitbucketUsername}
                               onChange={e => setBitbucketUsername(e.target.value)}
                               style={{ fontFamily: 'var(--font-mono)' }}
+                              autoComplete="off"
+                              autoCorrect="off"
+                              autoCapitalize="off"
+                              spellCheck="false"
                             />
                             <span className="settings-field-hint">
                               Your Bitbucket Atlassian account username.
@@ -1403,6 +1435,10 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                                 value={bitbucketAppPassword}
                                 onChange={e => setBitbucketAppPassword(e.target.value)}
                                 style={{ fontFamily: 'var(--font-mono)', paddingRight: '36px' }}
+                                autoComplete="off"
+                                autoCorrect="off"
+                                autoCapitalize="off"
+                                spellCheck="false"
                               />
                               <button
                                 type="button"
@@ -1430,6 +1466,10 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                               value={giteaHost}
                               onChange={e => setGiteaHost(e.target.value)}
                               style={{ fontFamily: 'var(--font-mono)' }}
+                              autoComplete="off"
+                              autoCorrect="off"
+                              autoCapitalize="off"
+                              spellCheck="false"
                             />
                             <span className="settings-field-hint">
                               Use https://codeberg.org or your self-hosted Gitea / Forgejo domain.
@@ -1446,6 +1486,10 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                                 value={giteaToken}
                                 onChange={e => setGiteaToken(e.target.value)}
                                 style={{ fontFamily: 'var(--font-mono)', paddingRight: '36px' }}
+                                autoComplete="off"
+                                autoCorrect="off"
+                                autoCapitalize="off"
+                                spellCheck="false"
                               />
                               <button
                                 type="button"
@@ -1475,6 +1519,10 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                           value={defaultPrBaseBranch}
                           onChange={e => setDefaultPrBaseBranch(e.target.value)}
                           style={{ fontFamily: 'var(--font-mono)', width: '240px' }}
+                          autoComplete="off"
+                          autoCorrect="off"
+                          autoCapitalize="off"
+                          spellCheck="false"
                         />
                         <span className="settings-field-hint">
                           The default branch into which new Pull Requests or Merge Requests are proposed to be merged (e.g. <code>main</code>, <code>master</code>, <code>develop</code>).
@@ -1510,6 +1558,10 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                             value={globalGitignorePath}
                             onChange={e => setGlobalGitignorePath(e.target.value)}
                             style={{ fontFamily: 'var(--font-mono)', fontSize: '0.78rem' }}
+                            autoComplete="off"
+                            autoCorrect="off"
+                            autoCapitalize="off"
+                            spellCheck="false"
                           />
                           <button
                             type="button"
@@ -1612,6 +1664,10 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                           onChange={e => setGlobalGitignoreContent(e.target.value)}
                           placeholder="# Universal patterns&#10;.DS_Store&#10;node_modules/&#10;*.log"
                           rows={8}
+                          autoComplete="off"
+                          autoCorrect="off"
+                          autoCapitalize="off"
+                          spellCheck="false"
                           style={{
                             background: 'var(--bg-app)',
                             border: '1px solid var(--border-color)',
@@ -1750,6 +1806,10 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                                 value={geminiApiKey}
                                 onChange={e => setGeminiApiKey(e.target.value)}
                                 style={{ fontFamily: 'var(--font-mono)', paddingRight: '36px' }}
+                                autoComplete="off"
+                                autoCorrect="off"
+                                autoCapitalize="off"
+                                spellCheck="false"
                               />
                               <button
                                 type="button"
@@ -1798,6 +1858,10 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                                 value={openaiApiKey}
                                 onChange={e => setOpenaiApiKey(e.target.value)}
                                 style={{ fontFamily: 'var(--font-mono)', paddingRight: '36px' }}
+                                autoComplete="off"
+                                autoCorrect="off"
+                                autoCapitalize="off"
+                                spellCheck="false"
                               />
                               <button
                                 type="button"
@@ -1836,6 +1900,10 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                               value={openaiBaseUrl}
                               onChange={e => setOpenaiBaseUrl(e.target.value)}
                               style={{ fontFamily: 'var(--font-mono)', fontSize: '0.78rem' }}
+                              autoComplete="off"
+                              autoCorrect="off"
+                              autoCapitalize="off"
+                              spellCheck="false"
                             />
                           </div>
                         </>
@@ -1861,7 +1929,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                           }}
                         >
                           <RefreshCw size={13} className={isTestingAI ? 'spin-icon' : ''} />
-                          <span>{isTestingAI ? 'Connecting...' : 'Test Connection (Vercel AI SDK)'}</span>
+                          <span>{isTestingAI ? 'Connecting...' : 'Test Connection'}</span>
                         </button>
                       </div>
 
@@ -1983,6 +2051,10 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                             value={workspaceRemoteUrl}
                             onChange={e => setWorkspaceRemoteUrl(e.target.value)}
                             style={{ fontFamily: 'var(--font-mono)', fontSize: '0.78rem', flex: 1 }}
+                            autoComplete="off"
+                            autoCorrect="off"
+                            autoCapitalize="off"
+                            spellCheck="false"
                           />
                           <button
                             type="button"
@@ -2138,6 +2210,10 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                             value={wsHostingHostUrl}
                             onChange={e => setWsHostingHostUrl(e.target.value)}
                             style={{ fontFamily: 'var(--font-mono)' }}
+                            autoComplete="off"
+                            autoCorrect="off"
+                            autoCapitalize="off"
+                            spellCheck="false"
                           />
                           <span className="settings-field-hint">
                             Leave blank to use default cloud URL or enter your self-hosted instance.
@@ -2155,6 +2231,10 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                               value={wsHostingBitbucketUser}
                               onChange={e => setWsHostingBitbucketUser(e.target.value)}
                               style={{ fontFamily: 'var(--font-mono)' }}
+                              autoComplete="off"
+                              autoCorrect="off"
+                              autoCapitalize="off"
+                              spellCheck="false"
                             />
                           </div>
                         )}
@@ -2172,6 +2252,10 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                               value={wsHostingToken}
                               onChange={e => setWsHostingToken(e.target.value)}
                               style={{ fontFamily: 'var(--font-mono)', paddingRight: '36px' }}
+                              autoComplete="off"
+                              autoCorrect="off"
+                              autoCapitalize="off"
+                              spellCheck="false"
                             />
                             <button
                               type="button"
@@ -2196,6 +2280,10 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                             value={wsHostingBaseBranch}
                             onChange={e => setWsHostingBaseBranch(e.target.value)}
                             style={{ fontFamily: 'var(--font-mono)', width: '240px' }}
+                            autoComplete="off"
+                            autoCorrect="off"
+                            autoCapitalize="off"
+                            spellCheck="false"
                           />
                           <span className="settings-field-hint">
                             Target branch for pull requests in this repository (e.g. <code>main</code>, <code>master</code>, <code>develop</code>).
@@ -2394,6 +2482,10 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                               placeholder="e.g. Work Identity Name"
                               value={workspaceUserName}
                               onChange={e => setWorkspaceUserName(e.target.value)}
+                              autoComplete="off"
+                              autoCorrect="off"
+                              autoCapitalize="off"
+                              spellCheck="false"
                             />
                           </div>
 
@@ -2407,6 +2499,10 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                               placeholder="e.g. work@company.com"
                               value={workspaceUserEmail}
                               onChange={e => setWorkspaceUserEmail(e.target.value)}
+                              autoComplete="off"
+                              autoCorrect="off"
+                              autoCapitalize="off"
+                              spellCheck="false"
                             />
                           </div>
                         </div>

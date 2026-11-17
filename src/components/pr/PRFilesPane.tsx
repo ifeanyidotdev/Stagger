@@ -143,6 +143,10 @@ export const PRFilesPane: React.FC<PRFilesPaneProps> = ({
             placeholder={activeTab === 'files' ? 'Filter changed files...' : 'Filter commits...'}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="off"
+            spellCheck="false"
           />
           {searchQuery && (
             <button type="button" className="pr-search-clear" onClick={() => setSearchQuery('')}>

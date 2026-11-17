@@ -102,6 +102,10 @@ const HistoryView: React.FC<HistoryViewProps> = ({
               placeholder="Search commits by message, author, SHA, branch, or stash..."
               value={historySearchQuery}
               onChange={(e) => setHistorySearchQuery(e.target.value)}
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="off"
+              spellCheck="false"
             />
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "0.72rem", color: "var(--color-text-muted)" }}>

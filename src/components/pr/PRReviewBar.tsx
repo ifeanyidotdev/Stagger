@@ -9,7 +9,6 @@ import {
   Check, 
   CheckCircle2,
   AlertCircle,
-  Download,
   ArrowLeft
 } from 'lucide-react';
 import { openUrl } from '@tauri-apps/plugin-opener';
@@ -39,7 +38,7 @@ export const PRReviewBar: React.FC<PRReviewBarProps> = ({
   onClosePR,
   onReopenPR,
   onCheckoutBranch,
-  onPullBaseBranch,
+  onPullBaseBranch: _onPullBaseBranch,
   onExitPRMode,
   currentBranch,
   isActionLoading,
@@ -191,12 +190,20 @@ export const PRReviewBar: React.FC<PRReviewBarProps> = ({
                 placeholder="Merge commit title"
                 value={mergeCommitTitle}
                 onChange={(e) => setMergeCommitTitle(e.target.value)}
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="off"
+                spellCheck="false"
               />
               <textarea
                 className="commit-desc-input"
                 placeholder="Optional commit description"
                 value={mergeCommitMessage}
                 onChange={(e) => setMergeCommitMessage(e.target.value)}
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="off"
+                spellCheck="false"
               />
             </div>
           )}
@@ -215,166 +222,135 @@ export const PRReviewBar: React.FC<PRReviewBarProps> = ({
         </div>
       )}
 
-      {/* Bottom Action Bar */}
-      <div className="commit-toolbar pr-bar-actions-row">
-        {/* Left Actions */}
-        <div className="commit-toolbar-left pr-bar-left-actions">
-          {isCurrentBranch ? (
-            <div className="pr-current-branch-pill" title={`Your working tree is on ${pr.head_ref}`}>
-              <Check size={12} style={{ color: 'var(--color-staged)' }} />
-              <span>On branch {pr.head_ref}</span>
-            </div>
-          ) : (
+      {/* Bottom Action Bar - Hidden when PR is merged */}
+      {!pr.merged && (
+        <div className="commit-toolbar pr-bar-actions-row">
+          {/* Left Actions */}
+          <div className="commit-toolbar-left pr-bar-left-actions">
+            {isCurrentBranch ? (
+              <div className="pr-current-branch-pill" title={`Your working tree is on ${pr.head_ref}`}>
+                <Check size={12} style={{ color: 'var(--color-staged)' }} />
+                <span>On branch {pr.head_ref}</span>
+              </div>
+            ) : (
+              <button
+                type="button"
+                className="secondary-btn pr-action-btn"
+                onClick={onCheckoutBranch}
+                disabled={isActionLoading}
+                title={`Fetch and checkout branch "${pr.head_ref}" locally`}
+              >
+                <GitBranch size={13} />
+                <span>Checkout {pr.head_ref}</span>
+              </button>
+            )}
+
             <button
               type="button"
               className="secondary-btn pr-action-btn"
-              onClick={onCheckoutBranch}
-              disabled={isActionLoading}
-              title={`Fetch and checkout branch "${pr.head_ref}" locally`}
+              onClick={handleOpenInBrowser}
+              title="Open pull request in web browser"
             >
-              <GitBranch size={13} />
-              <span>Checkout {pr.head_ref}</span>
+              <ExternalLink size={12} />
+              <span>Open in Web</span>
             </button>
-          )}
+          </div>
 
-          <button
-            type="button"
-            className="secondary-btn pr-action-btn"
-            onClick={handleOpenInBrowser}
-            title="Open pull request in web browser"
-          >
-            <ExternalLink size={12} />
-            <span>Open in Web</span>
-          </button>
-        </div>
-
-        {/* Right Actions */}
-        <div className="commit-toolbar-right pr-bar-right-actions">
-          {pr.merged ? (
-            <div className="pr-merged-actions-group">
-              <span className="pr-state-pill-merged">
-                <GitMerge size={13} /> Merged
-              </span>
-
-              {onPullBaseBranch && (
+          {/* Right Actions */}
+          <div className="commit-toolbar-right pr-bar-right-actions">
+            {pr.state === 'closed' ? (
+              <div className="pr-closed-actions-group">
+                <span className="pr-state-pill-closed">
+                  <XCircle size={13} /> Closed
+                </span>
                 <button
                   type="button"
-                  className="smart-commit-btn pr-pull-base-btn"
-                  onClick={() => onPullBaseBranch(pr.base_ref)}
+                  className="secondary-btn pr-action-btn"
+                  onClick={onReopenPR}
                   disabled={isActionLoading}
-                  title={`Pull latest ${pr.base_ref} with merged commits`}
                 >
-                  <Download size={13} />
-                  <span>
-                    {currentBranch === pr.base_ref 
-                      ? `Pull latest ${pr.base_ref}` 
-                      : `Checkout & Pull ${pr.base_ref}`}
-                  </span>
+                  <RotateCcw size={13} />
+                  <span>Reopen PR</span>
                 </button>
-              )}
-
-              <button
-                type="button"
-                className="secondary-btn pr-action-btn"
-                onClick={onExitPRMode}
-                title="Exit PR Review Mode and return to Staging"
-              >
-                <ArrowLeft size={12} />
-                <span>Exit Review</span>
-              </button>
-            </div>
-          ) : pr.state === 'closed' ? (
-            <div className="pr-closed-actions-group">
-              <span className="pr-state-pill-closed">
-                <XCircle size={13} /> Closed
-              </span>
-              <button
-                type="button"
-                className="secondary-btn pr-action-btn"
-                onClick={onReopenPR}
-                disabled={isActionLoading}
-              >
-                <RotateCcw size={13} />
-                <span>Reopen PR</span>
-              </button>
-              <button
-                type="button"
-                className="secondary-btn pr-action-btn"
-                onClick={onExitPRMode}
-              >
-                <ArrowLeft size={12} />
-                <span>Exit Review</span>
-              </button>
-            </div>
-          ) : (
-            <>
-              {/* Close PR Button */}
-              <button
-                type="button"
-                className="secondary-btn pr-action-btn pr-close-btn"
-                onClick={onClosePR}
-                disabled={isActionLoading}
-                title="Close pull request without merging"
-              >
-                <XCircle size={13} />
-                <span>Close PR</span>
-              </button>
-
-              {/* Merge Button with Dropdown */}
-              <div className="pr-merge-split-btn-group" ref={mergeDropdownRef}>
                 <button
                   type="button"
-                  className="smart-commit-btn pr-merge-primary-btn"
-                  onClick={() => handleOpenMergeConfirm(selectedMergeMethod)}
-                  disabled={isActionLoading || pr.mergeable === false}
-                  title={pr.mergeable === false ? 'This PR has conflicts and cannot be merged cleanly.' : undefined}
+                  className="secondary-btn pr-action-btn"
+                  onClick={onExitPRMode}
                 >
-                  <GitMerge size={13} />
-                  <span>{mergeMethodLabels[selectedMergeMethod].title}</span>
+                  <ArrowLeft size={12} />
+                  <span>Exit Review</span>
                 </button>
-
-                <button
-                  type="button"
-                  className="smart-commit-btn pr-merge-arrow-btn"
-                  onClick={() => setIsMergeDropdownOpen(!isMergeDropdownOpen)}
-                  disabled={isActionLoading || pr.mergeable === false}
-                  title="Choose merge strategy"
-                >
-                  <ChevronDown 
-                    size={13} 
-                    style={{ 
-                      transform: isMergeDropdownOpen ? 'rotate(180deg)' : 'none',
-                      transition: 'transform 0.15s ease'
-                    }} 
-                  />
-                </button>
-
-                {isMergeDropdownOpen && (
-                  <div className="pr-merge-dropdown-menu">
-                    {(['merge', 'squash', 'rebase'] as MergeMethod[]).map((method) => {
-                      const item = mergeMethodLabels[method];
-                      const isSelected = selectedMergeMethod === method;
-                      return (
-                        <div
-                          key={method}
-                          className={`pr-merge-dropdown-item ${isSelected ? 'active' : ''}`}
-                          onClick={() => handleOpenMergeConfirm(method)}
-                        >
-                          <div className="pr-merge-item-title-row">
-                            {isSelected && <Check size={12} className="pr-merge-item-check" />}
-                            <span className="pr-merge-item-title">{item.title}</span>
-                          </div>
-                          <span className="pr-merge-item-desc">{item.desc}</span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
               </div>
-            </>
-          )}
+            ) : (
+              <>
+                {/* Close PR Button */}
+                <button
+                  type="button"
+                  className="secondary-btn pr-action-btn pr-close-btn"
+                  onClick={onClosePR}
+                  disabled={isActionLoading}
+                  title="Close pull request without merging"
+                >
+                  <XCircle size={13} />
+                  <span>Close PR</span>
+                </button>
+
+                {/* Merge Button with Dropdown */}
+                <div className="pr-merge-split-btn-group" ref={mergeDropdownRef}>
+                  <button
+                    type="button"
+                    className="smart-commit-btn pr-merge-primary-btn"
+                    onClick={() => handleOpenMergeConfirm(selectedMergeMethod)}
+                    disabled={isActionLoading || pr.mergeable === false}
+                    title={pr.mergeable === false ? 'This PR has conflicts and cannot be merged cleanly.' : undefined}
+                  >
+                    <GitMerge size={13} />
+                    <span>{mergeMethodLabels[selectedMergeMethod].title}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="smart-commit-btn pr-merge-arrow-btn"
+                    onClick={() => setIsMergeDropdownOpen(!isMergeDropdownOpen)}
+                    disabled={isActionLoading || pr.mergeable === false}
+                    title="Choose merge strategy"
+                  >
+                    <ChevronDown 
+                      size={13} 
+                      style={{ 
+                        transform: isMergeDropdownOpen ? 'rotate(180deg)' : 'none',
+                        transition: 'transform 0.15s ease'
+                      }} 
+                    />
+                  </button>
+
+                  {isMergeDropdownOpen && (
+                    <div className="pr-merge-dropdown-menu">
+                      {(['merge', 'squash', 'rebase'] as MergeMethod[]).map((method) => {
+                        const item = mergeMethodLabels[method];
+                        const isSelected = selectedMergeMethod === method;
+                        return (
+                          <div
+                            key={method}
+                            className={`pr-merge-dropdown-item ${isSelected ? 'active' : ''}`}
+                            onClick={() => handleOpenMergeConfirm(method)}
+                          >
+                            <div className="pr-merge-item-title-row">
+                              {isSelected && <Check size={12} className="pr-merge-item-check" />}
+                              <span className="pr-merge-item-title">{item.title}</span>
+                            </div>
+                            <span className="pr-merge-item-desc">{item.desc}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };

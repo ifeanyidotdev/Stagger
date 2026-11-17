@@ -65,6 +65,16 @@ window.addEventListener("unhandledrejection", (event) => {
   renderEmergencyFallback("Initialization Error", event.reason?.message || String(event.reason) || "An unhandled promise rejection occurred.");
 });
 
+// Enforce autocomplete="off" on all input and textarea elements across the entire app
+document.addEventListener("focusin", (e) => {
+  const target = e.target as HTMLElement | null;
+  if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) {
+    if (target.getAttribute("autocomplete") !== "off") {
+      target.setAttribute("autocomplete", "off");
+    }
+  }
+}, true);
+
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
     <ErrorBoundary>

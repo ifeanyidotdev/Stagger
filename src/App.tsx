@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from "react";
+import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { X, Layers, Globe, FolderGit2, ChevronRight, FolderOpen } from "lucide-react";
@@ -23,6 +23,7 @@ import HistoryView from "./components/history/HistoryView";
 import Dialogs from "./components/modals/Dialogs";
 import SettingsModal, { type GlobalTab } from "./components/modals/SettingsModal";
 import { CreatePRModal } from "./components/modals/CreatePRModal";
+import BranchLogsModal from "./components/modals/BranchLogsModal";
 import UpdateRestartPrompt from "./components/common/UpdateRestartPrompt";
 import ToastContainer from "./components/common/ToastContainer";
 import PRFilesPane from "./components/pr/PRFilesPane";
@@ -138,6 +139,12 @@ function App() {
   const [activePR, setActivePR] = useState<PullRequestFullDetail | null>(null);
   const [isLoadingPRDetails, setIsLoadingPRDetails] = useState<boolean>(false);
   const [selectedPRFile, setSelectedPRFile] = useState<string | null>(null);
+
+  // --- BRANCH LOGS MODAL STATE ---
+  const [branchLogsTarget, setBranchLogsTarget] = useState<{ name: string; isRemote: boolean } | null>(null);
+  const handleOpenBranchLogs = useCallback((branchName: string, isRemote: boolean = false) => {
+    setBranchLogsTarget({ name: branchName, isRemote });
+  }, []);
   const [activePRDiffMode, setActivePRDiffMode] = useState<'unified' | 'split'>('unified');
   const [isPRCommentsExpanded, setIsPRCommentsExpanded] = useState<boolean>(false);
   const [isPRActionLoading, setIsPRActionLoading] = useState<boolean>(false);
@@ -3008,6 +3015,7 @@ function App() {
           behindCount={behindCount}
           allBranches={allBranches}
           onOpenCreatePRModal={handleOpenCreatePR}
+          onOpenBranchLogs={handleOpenBranchLogs}
           activePRNumber={activePR?.number || null}
           onSelectPR={handleSelectPR}
           onRefreshPRs={() => fetchPullRequests(true)}
@@ -3411,6 +3419,25 @@ function App() {
           }
         }}
       />
+
+      {branchLogsTarget && (
+        <BranchLogsModal
+          isOpen={Boolean(branchLogsTarget)}
+          onClose={() => setBranchLogsTarget(null)}
+          branchName={branchLogsTarget.name}
+          isRemote={branchLogsTarget.isRemote}
+          repoPath={workspaces.length > 0 && hasRepo ? repoPath : ""}
+          currentBranch={currentBranch}
+          onCheckoutBranch={(branch) => {
+            if (branchLogsTarget.isRemote) {
+              handleCheckoutRemoteBranch(branch);
+            } else {
+              startCheckoutBranch(branch);
+            }
+          }}
+          onOpenCreatePRModal={handleOpenCreatePR}
+        />
+      )}
 
       <UpdateRestartPrompt
         isOpen={showRestartPrompt && updateStatus === 'ready'}

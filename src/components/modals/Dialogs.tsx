@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Archive, X, Eye, FileCode, RefreshCw, FolderSync, Trash2, RefreshCcw, FolderPlus, GitMerge, GitCommit, Globe, ChevronDown, GitBranch, Check, Search, ArrowUpCircle, ArrowDown, Settings, RotateCcw, Edit3, Tag } from 'lucide-react';
+import { Archive, X, Eye, FileCode, RefreshCw, FolderSync, Trash2, RefreshCcw, FolderPlus, GitMerge, GitCommit, Globe, ChevronDown, GitBranch, Check, Search, ArrowUpCircle, ArrowDown, Settings, RotateCcw, Edit3, Tag, Lock } from 'lucide-react';
 import type { GitHubRepo, DialogType, StashEntry, CommitInfo, GitFileStatus } from '../../types/git';
 import { invoke } from '@tauri-apps/api/core';
 
@@ -283,11 +283,87 @@ const Dialogs: React.FC<DialogsProps> = ({
     setTargetBranchSearch('');
   }, [dialogType]);
 
+  // Clone Repo Custom Selector Dropdown state
+  const [isCloneRepoDropdownOpen, setIsCloneRepoDropdownOpen] = useState(false);
+  const [cloneRepoSearchQuery, setCloneRepoSearchQuery] = useState('');
+  const cloneRepoDropdownRef = useRef<HTMLDivElement>(null);
+  const cloneRepoSearchInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!isCloneRepoDropdownOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (
+        cloneRepoDropdownRef.current &&
+        !cloneRepoDropdownRef.current.contains(e.target as Node)
+      ) {
+        setIsCloneRepoDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isCloneRepoDropdownOpen]);
+
+  useEffect(() => {
+    if (isCloneRepoDropdownOpen) {
+      const timer = setTimeout(() => {
+        cloneRepoSearchInputRef.current?.focus();
+      }, 50);
+      return () => clearTimeout(timer);
+    } else {
+      setCloneRepoSearchQuery('');
+    }
+  }, [isCloneRepoDropdownOpen]);
+
+  useEffect(() => {
+    setIsCloneRepoDropdownOpen(false);
+    setCloneRepoSearchQuery('');
+  }, [dialogType]);
+
+  // Set Remote URL Custom Selector Dropdown state
+  const [isRemoteRepoDropdownOpen, setIsRemoteRepoDropdownOpen] = useState(false);
+  const [remoteRepoSearchQuery, setRemoteRepoSearchQuery] = useState('');
+  const remoteRepoDropdownRef = useRef<HTMLDivElement>(null);
+  const remoteRepoSearchInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!isRemoteRepoDropdownOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (
+        remoteRepoDropdownRef.current &&
+        !remoteRepoDropdownRef.current.contains(e.target as Node)
+      ) {
+        setIsRemoteRepoDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isRemoteRepoDropdownOpen]);
+
+  useEffect(() => {
+    if (isRemoteRepoDropdownOpen) {
+      const timer = setTimeout(() => {
+        remoteRepoSearchInputRef.current?.focus();
+      }, 50);
+      return () => clearTimeout(timer);
+    } else {
+      setRemoteRepoSearchQuery('');
+    }
+  }, [isRemoteRepoDropdownOpen]);
+
+  useEffect(() => {
+    setIsRemoteRepoDropdownOpen(false);
+    setRemoteRepoSearchQuery('');
+  }, [dialogType]);
+
   if (!dialogType) return null;
 
   return (
     <div className="dialog-overlay">
-      <div className={`dialog-content${dialogType === "stash-inspector" ? " dialog-content--wide dialog-content--stash-inspector" : ""}${dialogType === "merge-rebase" ? " dialog-content--visible-overflow" : ""}`}>
+      <div className={`dialog-content${dialogType === "stash-inspector" ? " dialog-content--wide dialog-content--stash-inspector" : ""}${dialogType === "merge-rebase" || dialogType === "clone" || dialogType === "set-remote" || dialogType === "publish" ? " dialog-content--visible-overflow" : ""}`}>
         <div className="dialog-title">
           <span>
             {dialogType === "branch" && (targetCommitForBranch ? "Create Branch from Commit" : "Create Branch")}
@@ -410,6 +486,10 @@ const Dialogs: React.FC<DialogsProps> = ({
               onChange={e => setStashNameInput(e.target.value)}
               placeholder="e.g. WIP: header redesign"
               autoFocus
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="off"
+              spellCheck="false"
               onKeyDown={e => {
                 if (e.key === "Enter") {
                   pushStash(stashNameInput || undefined);
@@ -983,6 +1063,10 @@ const Dialogs: React.FC<DialogsProps> = ({
                             onChange={(e) => setAmendTitle(e.target.value)}
                             style={{ width: "100%", boxSizing: "border-box" }}
                             autoFocus
+                            autoComplete="off"
+                            autoCorrect="off"
+                            autoCapitalize="off"
+                            spellCheck="false"
                           />
                         </div>
                         <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
@@ -996,6 +1080,10 @@ const Dialogs: React.FC<DialogsProps> = ({
                             onChange={(e) => setAmendDesc(e.target.value)}
                             rows={2}
                             style={{ width: "100%", boxSizing: "border-box", resize: "vertical", fontFamily: "var(--font-sans)" }}
+                            autoComplete="off"
+                            autoCorrect="off"
+                            autoCapitalize="off"
+                            spellCheck="false"
                           />
                         </div>
                         {stagedFiles && stagedFiles.length > 0 ? (
@@ -1263,6 +1351,10 @@ const Dialogs: React.FC<DialogsProps> = ({
                 onChange={(e) => setAmendTitle(e.target.value)}
                 style={{ width: "100%", boxSizing: "border-box" }}
                 autoFocus
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="off"
+                spellCheck="false"
               />
             </div>
 
@@ -1277,6 +1369,10 @@ const Dialogs: React.FC<DialogsProps> = ({
                 onChange={(e) => setAmendDesc(e.target.value)}
                 rows={3}
                 style={{ width: "100%", boxSizing: "border-box", resize: "vertical", fontFamily: "var(--font-sans)" }}
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="off"
+                spellCheck="false"
               />
             </div>
 
@@ -1354,6 +1450,10 @@ const Dialogs: React.FC<DialogsProps> = ({
                 onChange={(e) => setTagNameInput(e.target.value)}
                 style={{ width: "100%", boxSizing: "border-box" }}
                 autoFocus
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="off"
+                spellCheck="false"
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && tagNameInput.trim()) {
                     handleExecuteCreateTag?.(tagNameInput, tagMessageInput, targetCommitForAction.id);
@@ -1373,6 +1473,10 @@ const Dialogs: React.FC<DialogsProps> = ({
                 onChange={(e) => setTagMessageInput(e.target.value)}
                 rows={2}
                 style={{ width: "100%", boxSizing: "border-box", resize: "vertical", fontFamily: "var(--font-sans)" }}
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="off"
+                spellCheck="false"
               />
             </div>
 
@@ -1517,6 +1621,10 @@ const Dialogs: React.FC<DialogsProps> = ({
                 value={dialogInput}
                 onChange={(e) => setDialogInput(e.target.value)}
                 placeholder="Selected folder path..."
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="off"
+                spellCheck="false"
               />
               <button 
                 className="dialog-button secondary"
@@ -1610,6 +1718,10 @@ const Dialogs: React.FC<DialogsProps> = ({
               onChange={(e) => setDialogInput(e.target.value)}
               type="password"
               placeholder="Paste GitHub Personal Access Token (PAT)..."
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="off"
+              spellCheck="false"
             />
             <div className="dialog-actions">
               <button className="dialog-button secondary" onClick={() => setDialogType(null)}>Cancel</button>
@@ -1624,24 +1736,147 @@ const Dialogs: React.FC<DialogsProps> = ({
         {dialogType === "clone" && (
           <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
             <span style={{ fontSize: "0.75rem", color: "var(--color-text-muted)" }}>Select a repository, or enter the Git clone HTTPS/SSH URL:</span>
-            {githubRepos.length > 0 && (
-              <select 
-                className="dialog-input"
-                value={dialogInput}
-                onChange={(e) => setDialogInput(e.target.value)}
-              >
-                <option value="">-- Choose from your GitHub repositories --</option>
-                {githubRepos.map(repo => (
-                  <option key={repo.full_name} value={repo.clone_url}>{repo.full_name}</option>
-                ))}
-              </select>
-            )}
+            {githubRepos.length > 0 && (() => {
+              const selectedRepo = githubRepos.find(r => r.clone_url === dialogInput);
+              const filteredRepos = githubRepos.filter(r => {
+                if (!cloneRepoSearchQuery.trim()) return true;
+                const q = cloneRepoSearchQuery.toLowerCase();
+                return r.full_name.toLowerCase().includes(q) || r.name.toLowerCase().includes(q);
+              });
+
+              return (
+                <div className="modern-branch-select-container" ref={cloneRepoDropdownRef}>
+                  <button
+                    type="button"
+                    className={`modern-branch-select-trigger ${isCloneRepoDropdownOpen ? 'active' : ''}`}
+                    onClick={() => setIsCloneRepoDropdownOpen(!isCloneRepoDropdownOpen)}
+                    disabled={isCloningRepo}
+                    aria-haspopup="listbox"
+                    aria-expanded={isCloneRepoDropdownOpen}
+                  >
+                    <div className="modern-branch-select-value">
+                      <Globe size={14} className="modern-branch-icon remote" />
+                      <span className="modern-branch-name" style={{ fontWeight: selectedRepo ? 500 : 400, color: selectedRepo ? 'var(--color-text-bright)' : 'var(--color-text-muted)' }}>
+                        {selectedRepo ? selectedRepo.full_name : '-- Choose from your GitHub repositories --'}
+                      </span>
+                      {selectedRepo && (
+                        <span className={`modern-branch-badge ${selectedRepo.private ? 'local' : 'remote'}`} style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                          {selectedRepo.private ? <Lock size={10} /> : <Globe size={10} />}
+                          <span>{selectedRepo.private ? 'Private' : 'Public'}</span>
+                        </span>
+                      )}
+                    </div>
+                    <ChevronDown
+                      size={14}
+                      className={`modern-branch-chevron ${isCloneRepoDropdownOpen ? 'open' : ''}`}
+                    />
+                  </button>
+
+                  {isCloneRepoDropdownOpen && (
+                    <div className="modern-branch-dropdown-menu" role="listbox" style={{ zIndex: 1000 }}>
+                      <div className="modern-branch-search-box">
+                        <Search size={13} className="modern-branch-search-icon" />
+                        <input
+                          ref={cloneRepoSearchInputRef}
+                          type="text"
+                          className="modern-branch-search-input"
+                          placeholder="Search GitHub repositories..."
+                          value={cloneRepoSearchQuery}
+                          onChange={(e) => setCloneRepoSearchQuery(e.target.value)}
+                          autoComplete="off"
+                          autoCorrect="off"
+                          autoCapitalize="off"
+                          spellCheck="false"
+                          onKeyDown={(e) => {
+                            if (e.key === 'Escape') {
+                              setIsCloneRepoDropdownOpen(false);
+                            }
+                          }}
+                        />
+                        {cloneRepoSearchQuery && (
+                          <button
+                            type="button"
+                            className="modern-branch-search-clear"
+                            onClick={() => setCloneRepoSearchQuery('')}
+                            title="Clear search"
+                          >
+                            <X size={12} />
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="modern-branch-list" style={{ maxHeight: '200px', overflowY: 'auto' }}>
+                        {selectedRepo && (
+                          <div
+                            role="option"
+                            className="modern-branch-item"
+                            style={{ opacity: 0.65, fontStyle: 'italic', borderBottom: '1px solid var(--border-color)', marginBottom: '3px', paddingBottom: '5px' }}
+                            onClick={() => {
+                              setDialogInput('');
+                              setIsCloneRepoDropdownOpen(false);
+                              setCloneRepoSearchQuery('');
+                            }}
+                          >
+                            <div className="modern-branch-item-left">
+                              <X size={12} className="modern-branch-icon" />
+                              <span className="modern-branch-item-text" style={{ fontSize: '0.74rem' }}>Clear selection</span>
+                            </div>
+                          </div>
+                        )}
+
+                        {filteredRepos.length === 0 ? (
+                          <div className="modern-branch-empty">
+                            No repositories match "{cloneRepoSearchQuery}"
+                          </div>
+                        ) : (
+                          filteredRepos.map(repo => {
+                            const isSelected = dialogInput === repo.clone_url;
+                            return (
+                              <div
+                                key={repo.full_name}
+                                role="option"
+                                aria-selected={isSelected}
+                                className={`modern-branch-item ${isSelected ? 'selected' : ''}`}
+                                onClick={() => {
+                                  setDialogInput(repo.clone_url);
+                                  if (!dialogInput2.trim()) {
+                                    setDialogInput2(repo.name);
+                                  }
+                                  setIsCloneRepoDropdownOpen(false);
+                                  setCloneRepoSearchQuery('');
+                                }}
+                              >
+                                <div className="modern-branch-item-left">
+                                  <Globe size={13} className="modern-branch-icon remote" />
+                                  <span className="modern-branch-item-text">{repo.full_name}</span>
+                                </div>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+                                  <span className={`modern-branch-badge ${repo.private ? 'local' : 'remote'}`} style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                                    {repo.private ? <Lock size={10} /> : <Globe size={10} />}
+                                    <span>{repo.private ? 'Private' : 'Public'}</span>
+                                  </span>
+                                  {isSelected && <Check size={14} className="modern-branch-check" />}
+                                </div>
+                              </div>
+                            );
+                          })
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
             <input 
               className="dialog-input"
               value={dialogInput}
               onChange={(e) => setDialogInput(e.target.value)}
               placeholder="Or enter git URL (https://github.com/...)"
               disabled={isCloningRepo}
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="off"
+              spellCheck="false"
             />
             <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
               <input 
@@ -1651,6 +1886,10 @@ const Dialogs: React.FC<DialogsProps> = ({
                 onChange={(e) => setDialogInput2(e.target.value)}
                 placeholder="Local destination path..."
                 disabled={isCloningRepo}
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="off"
+                spellCheck="false"
               />
               <button 
                 className="dialog-button secondary"
@@ -1705,6 +1944,10 @@ const Dialogs: React.FC<DialogsProps> = ({
               value={dialogInput}
               onChange={(e) => setDialogInput(e.target.value)}
               placeholder="Pull request title..."
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="off"
+              spellCheck="false"
             />
             <textarea 
               className="dialog-input"
@@ -1712,6 +1955,10 @@ const Dialogs: React.FC<DialogsProps> = ({
               value={dialogInput2}
               onChange={(e) => setDialogInput2(e.target.value)}
               placeholder="Pull request description..."
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="off"
+              spellCheck="false"
             />
             <div className="dialog-actions">
               <button className="dialog-button secondary" onClick={() => setDialogType(null)}>Cancel</button>
@@ -1757,6 +2004,10 @@ const Dialogs: React.FC<DialogsProps> = ({
                   }
                 }}
                 placeholder={targetCommitForBranch ? "e.g. feature/my-branch" : "new-branch-name"}
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="off"
+                spellCheck="false"
               />
             </div>
 
@@ -1810,6 +2061,10 @@ const Dialogs: React.FC<DialogsProps> = ({
               value={dialogInput}
               onChange={(e) => setDialogInput(e.target.value)}
               placeholder="branch-to-checkout"
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="off"
+              spellCheck="false"
             />
             <div className="dialog-actions">
               <button className="dialog-button secondary" onClick={() => setDialogType(null)}>Cancel</button>
@@ -1940,6 +2195,10 @@ const Dialogs: React.FC<DialogsProps> = ({
                             placeholder="Filter branches..."
                             value={targetBranchSearch}
                             onChange={(e) => setTargetBranchSearch(e.target.value)}
+                            autoComplete="off"
+                            autoCorrect="off"
+                            autoCapitalize="off"
+                            spellCheck="false"
                             onKeyDown={(e) => {
                               if (e.key === "Escape") {
                                 setIsTargetBranchDropdownOpen(false);
@@ -2206,6 +2465,10 @@ const Dialogs: React.FC<DialogsProps> = ({
               onChange={(e) => setDialogInput(e.target.value)}
               placeholder="e.g. https://github.com/username/repository.git"
               autoFocus
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="off"
+              spellCheck="false"
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   handleSetRemoteUrl();
@@ -2213,21 +2476,136 @@ const Dialogs: React.FC<DialogsProps> = ({
               }}
             />
 
-            {githubRepos.length > 0 && (
-              <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                <span style={{ fontSize: "0.72rem", color: "var(--color-text-muted)" }}>Or choose from your GitHub repositories:</span>
-                <select 
-                  className="dialog-input"
-                  value={dialogInput}
-                  onChange={(e) => setDialogInput(e.target.value)}
-                >
-                  <option value="">-- Choose GitHub Repository --</option>
-                  {githubRepos.map(repo => (
-                    <option key={repo.full_name} value={repo.clone_url}>{repo.clone_url}</option>
-                  ))}
-                </select>
-              </div>
-            )}
+            {githubRepos.length > 0 && (() => {
+              const selectedRepo = githubRepos.find(r => r.clone_url === dialogInput);
+              const filteredRepos = githubRepos.filter(r => {
+                if (!remoteRepoSearchQuery.trim()) return true;
+                const q = remoteRepoSearchQuery.toLowerCase();
+                return r.full_name.toLowerCase().includes(q) || r.name.toLowerCase().includes(q);
+              });
+
+              return (
+                <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                  <span style={{ fontSize: "0.72rem", color: "var(--color-text-muted)" }}>Or choose from your GitHub repositories:</span>
+                  <div className="modern-branch-select-container" ref={remoteRepoDropdownRef}>
+                    <button
+                      type="button"
+                      className={`modern-branch-select-trigger ${isRemoteRepoDropdownOpen ? 'active' : ''}`}
+                      onClick={() => setIsRemoteRepoDropdownOpen(!isRemoteRepoDropdownOpen)}
+                      aria-haspopup="listbox"
+                      aria-expanded={isRemoteRepoDropdownOpen}
+                    >
+                      <div className="modern-branch-select-value">
+                        <Globe size={14} className="modern-branch-icon remote" />
+                        <span className="modern-branch-name" style={{ fontWeight: selectedRepo ? 500 : 400, color: selectedRepo ? 'var(--color-text-bright)' : 'var(--color-text-muted)' }}>
+                          {selectedRepo ? selectedRepo.full_name : '-- Choose GitHub Repository --'}
+                        </span>
+                        {selectedRepo && (
+                          <span className={`modern-branch-badge ${selectedRepo.private ? 'local' : 'remote'}`} style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                            {selectedRepo.private ? <Lock size={10} /> : <Globe size={10} />}
+                            <span>{selectedRepo.private ? 'Private' : 'Public'}</span>
+                          </span>
+                        )}
+                      </div>
+                      <ChevronDown
+                        size={14}
+                        className={`modern-branch-chevron ${isRemoteRepoDropdownOpen ? 'open' : ''}`}
+                      />
+                    </button>
+
+                    {isRemoteRepoDropdownOpen && (
+                      <div className="modern-branch-dropdown-menu" role="listbox" style={{ zIndex: 1000 }}>
+                        <div className="modern-branch-search-box">
+                          <Search size={13} className="modern-branch-search-icon" />
+                          <input
+                            ref={remoteRepoSearchInputRef}
+                            type="text"
+                            className="modern-branch-search-input"
+                            placeholder="Search GitHub repositories..."
+                            value={remoteRepoSearchQuery}
+                            onChange={(e) => setRemoteRepoSearchQuery(e.target.value)}
+                            autoComplete="off"
+                            autoCorrect="off"
+                            autoCapitalize="off"
+                            spellCheck="false"
+                            onKeyDown={(e) => {
+                              if (e.key === 'Escape') {
+                                setIsRemoteRepoDropdownOpen(false);
+                              }
+                            }}
+                          />
+                          {remoteRepoSearchQuery && (
+                            <button
+                              type="button"
+                              className="modern-branch-search-clear"
+                              onClick={() => setRemoteRepoSearchQuery('')}
+                              title="Clear search"
+                            >
+                              <X size={12} />
+                            </button>
+                          )}
+                        </div>
+
+                        <div className="modern-branch-list" style={{ maxHeight: '200px', overflowY: 'auto' }}>
+                          {selectedRepo && (
+                            <div
+                              role="option"
+                              className="modern-branch-item"
+                              style={{ opacity: 0.65, fontStyle: 'italic', borderBottom: '1px solid var(--border-color)', marginBottom: '3px', paddingBottom: '5px' }}
+                              onClick={() => {
+                                setDialogInput('');
+                                setIsRemoteRepoDropdownOpen(false);
+                                setRemoteRepoSearchQuery('');
+                              }}
+                            >
+                              <div className="modern-branch-item-left">
+                                <X size={12} className="modern-branch-icon" />
+                                <span className="modern-branch-item-text" style={{ fontSize: '0.74rem' }}>Clear repository selection</span>
+                              </div>
+                            </div>
+                          )}
+
+                          {filteredRepos.length === 0 ? (
+                            <div className="modern-branch-empty">
+                              No repositories match "{remoteRepoSearchQuery}"
+                            </div>
+                          ) : (
+                            filteredRepos.map(repo => {
+                              const isSelected = dialogInput === repo.clone_url;
+                              return (
+                                <div
+                                  key={repo.full_name}
+                                  role="option"
+                                  aria-selected={isSelected}
+                                  className={`modern-branch-item ${isSelected ? 'selected' : ''}`}
+                                  onClick={() => {
+                                    setDialogInput(repo.clone_url);
+                                    setIsRemoteRepoDropdownOpen(false);
+                                    setRemoteRepoSearchQuery('');
+                                  }}
+                                >
+                                  <div className="modern-branch-item-left">
+                                    <Globe size={13} className="modern-branch-icon remote" />
+                                    <span className="modern-branch-item-text">{repo.full_name}</span>
+                                  </div>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+                                    <span className={`modern-branch-badge ${repo.private ? 'local' : 'remote'}`} style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                                      {repo.private ? <Lock size={10} /> : <Globe size={10} />}
+                                      <span>{repo.private ? 'Private' : 'Public'}</span>
+                                    </span>
+                                    {isSelected && <Check size={14} className="modern-branch-check" />}
+                                  </div>
+                                </div>
+                              );
+                            })
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
 
             <div className="dialog-actions" style={{ marginTop: "6px" }}>
               <button className="dialog-button secondary" onClick={() => setDialogType(null)}>Cancel</button>

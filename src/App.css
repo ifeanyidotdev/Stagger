@@ -6347,14 +6347,14 @@ select.dialog-input option {
   border-radius: 10px;
   overflow: hidden;
   background: var(--bg-panel-secondary);
-  height: 320px;
+  height: 420px;
   display: flex;
   flex-direction: column;
 }
 
 .pr-diff-layout {
   display: grid;
-  grid-template-columns: 220px 1fr;
+  grid-template-columns: 240px 1fr;
   height: 100%;
   overflow: hidden;
 }
@@ -6365,6 +6365,7 @@ select.dialog-input option {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  height: 100%;
 }
 
 .pr-diff-sidebar-header {
@@ -6376,6 +6377,51 @@ select.dialog-input option {
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+
+.pr-diff-search-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  background: rgba(0, 0, 0, 0.2);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.pr-diff-search-icon {
+  color: var(--color-text-muted);
+  flex-shrink: 0;
+}
+
+.pr-diff-search-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 0.72rem;
+  color: var(--color-text-main);
+  padding: 0;
+  font-family: var(--font-sans);
+}
+
+.pr-diff-search-input::placeholder {
+  color: var(--color-text-muted);
+  opacity: 0.6;
+}
+
+.pr-diff-search-clear {
+  background: transparent;
+  border: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  padding: 2px;
+  display: flex;
+  align-items: center;
+  border-radius: 4px;
+}
+
+.pr-diff-search-clear:hover {
+  color: var(--color-text-bright);
 }
 
 .pr-diff-summary-stat {
@@ -6488,6 +6534,8 @@ select.dialog-input option {
   flex-direction: column;
   overflow: hidden;
   background: var(--bg-panel);
+  height: 100%;
+  min-height: 0;
 }
 
 .pr-diff-content-header {
@@ -8718,3 +8766,697 @@ select.dialog-input option {
 
 
 
+
+/* ==========================================================================
+   BRANCH LOGS FLOATING MODAL (3-COLUMN STUDIO LAYOUT)
+   ========================================================================== */
+
+.dialog-content.branch-logs-modal {
+  width: 1320px;
+  max-width: 96vw;
+  height: 820px;
+  max-height: 92vh;
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: hidden;
+  box-shadow: 0 24px 56px -12px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+/* Modal Header */
+.branch-logs-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-color);
+  flex-shrink: 0;
+}
+
+.branch-logs-header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.branch-logs-header-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: rgba(139, 92, 246, 0.15);
+  border: 1px solid rgba(139, 92, 246, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent-purple-bright);
+  box-shadow: 0 0 14px -3px rgba(139, 92, 246, 0.25);
+  flex-shrink: 0;
+}
+
+.branch-logs-header-icon.remote {
+  background: rgba(97, 175, 239, 0.15);
+  border-color: rgba(97, 175, 239, 0.35);
+  color: #61afef;
+  box-shadow: 0 0 14px -3px rgba(97, 175, 239, 0.25);
+}
+
+.branch-logs-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.branch-logs-branch-name {
+  font-size: 1.05rem;
+  font-weight: 650;
+  color: var(--color-text-bright);
+  letter-spacing: -0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.branch-logs-pill {
+  font-size: 0.65rem;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  line-height: 1.2;
+}
+
+.branch-logs-pill.current {
+  background: rgba(34, 197, 94, 0.15);
+  border: 1px solid rgba(34, 197, 94, 0.35);
+  color: var(--color-staged);
+}
+
+.branch-logs-pill.remote {
+  background: rgba(97, 175, 239, 0.15);
+  border: 1px solid rgba(97, 175, 239, 0.35);
+  color: #61afef;
+}
+
+.branch-logs-commit-count-pill {
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-color);
+  padding: 2px 8px;
+  border-radius: 12px;
+  white-space: nowrap;
+}
+
+.branch-logs-copy-btn {
+  background: transparent;
+  border: none;
+  color: var(--color-text-muted);
+  padding: 4px;
+  border-radius: 4px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.branch-logs-copy-btn:hover {
+  color: var(--color-text-bright);
+  background: var(--bg-hover);
+}
+
+.branch-logs-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.branch-logs-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 6px;
+  font-size: 0.77rem;
+  font-weight: 550;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.branch-logs-action-btn.checkout {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--color-text-bright);
+  border: 1px solid var(--border-color);
+}
+
+.branch-logs-action-btn.checkout:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.branch-logs-action-btn.pr {
+  background: var(--accent-purple);
+  color: #11111b;
+  border: 1px solid transparent;
+  font-weight: 600;
+}
+
+.branch-logs-action-btn.pr:hover {
+  filter: brightness(1.1);
+  box-shadow: 0 0 12px -2px rgba(203, 166, 247, 0.35);
+}
+
+.branch-logs-icon-btn {
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.branch-logs-icon-btn:hover {
+  color: var(--color-text-bright);
+  background: var(--bg-hover);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+/* 3-Column Body Layout */
+.branch-logs-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 12px;
+  overflow: hidden;
+}
+
+/* Generic Pane Styling */
+.branch-logs-pane {
+  background: var(--bg-panel-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* Pane Headers */
+.branch-logs-pane-header {
+  height: 40px;
+  min-height: 40px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid var(--border-color);
+  background: rgba(0, 0, 0, 0.14);
+  flex-shrink: 0;
+}
+
+.branch-logs-pane-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.77rem;
+  font-weight: 650;
+  color: var(--color-text-bright);
+  letter-spacing: -0.01em;
+}
+
+.branch-logs-badge-mini {
+  font-size: 0.65rem;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--color-text-muted);
+  border: 1px solid var(--border-color);
+}
+
+/* Search Box inside Pane Headers */
+.branch-logs-search-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg-app);
+  border: 1px solid var(--border-color);
+  border-radius: 5px;
+  padding: 3px 8px;
+  width: 140px;
+  transition: all 0.15s ease;
+}
+
+.branch-logs-search-box:focus-within {
+  border-color: var(--accent-purple);
+  width: 160px;
+}
+
+.branch-logs-search-box.compact {
+  width: 120px;
+  padding: 2px 6px;
+}
+
+.branch-logs-search-box.compact:focus-within {
+  width: 140px;
+}
+
+.branch-logs-search-icon {
+  color: var(--color-text-muted);
+  flex-shrink: 0;
+}
+
+.branch-logs-search-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--color-text-bright);
+  font-size: 0.72rem;
+  font-family: inherit;
+  min-width: 0;
+}
+
+.branch-logs-search-input::placeholder {
+  color: var(--color-text-muted);
+}
+
+.branch-logs-clear-btn {
+  background: transparent;
+  border: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  padding: 1px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.branch-logs-clear-btn:hover {
+  color: var(--color-text-bright);
+}
+
+/* --------------------------------------------------------------------------
+   COLUMN 1: COMMITS TIMELINE PANE
+   -------------------------------------------------------------------------- */
+.branch-logs-commits-pane {
+  width: 320px;
+  min-width: 280px;
+  max-width: 350px;
+  flex-shrink: 0;
+}
+
+.branch-logs-commits-list {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.branch-logs-commit-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.12s ease;
+  user-select: none;
+}
+
+.branch-logs-commit-item:hover {
+  background: var(--bg-hover);
+  border-color: rgba(255, 255, 255, 0.05);
+}
+
+.branch-logs-commit-item.active {
+  background: rgba(139, 92, 246, 0.14);
+  border-color: rgba(139, 92, 246, 0.45);
+  box-shadow: 0 0 12px -2px rgba(139, 92, 246, 0.2);
+}
+
+.branch-logs-commit-track {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 2px;
+  flex-shrink: 0;
+}
+
+.branch-logs-avatar-micro {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.62rem;
+  font-weight: 700;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  letter-spacing: -0.3px;
+}
+
+.branch-logs-commit-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.branch-logs-commit-subject {
+  font-size: 0.77rem;
+  font-weight: 550;
+  color: var(--color-text-bright);
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.branch-logs-commit-subrow {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.69rem;
+  color: var(--color-text-muted);
+}
+
+.branch-logs-commit-author {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 105px;
+}
+
+.branch-logs-bullet {
+  opacity: 0.4;
+  font-size: 0.6rem;
+}
+
+.branch-logs-commit-time {
+  white-space: nowrap;
+}
+
+.branch-logs-commit-sha {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  color: var(--color-text-muted);
+  opacity: 0.75;
+}
+
+/* --------------------------------------------------------------------------
+   COLUMN 2: COMMIT DETAILS & CHANGED FILES PANE
+   -------------------------------------------------------------------------- */
+.branch-logs-files-pane {
+  width: 310px;
+  min-width: 270px;
+  max-width: 340px;
+  flex-shrink: 0;
+}
+
+.branch-logs-commit-card-box {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border-color);
+  background: rgba(0, 0, 0, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.branch-logs-commit-card-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.branch-logs-commit-card-title {
+  font-size: 0.82rem;
+  font-weight: 650;
+  color: var(--color-text-bright);
+  line-height: 1.35;
+  word-break: break-word;
+  max-height: 52px;
+  overflow-y: auto;
+}
+
+.branch-logs-sha-pill-wrap {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  background: rgba(139, 92, 246, 0.12);
+  border: 1px solid rgba(139, 92, 246, 0.28);
+  border-radius: 5px;
+  padding: 1px 5px;
+  flex-shrink: 0;
+}
+
+.branch-logs-sha-pill-text {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--accent-purple-bright);
+}
+
+.branch-logs-commit-body-text {
+  font-family: var(--font-mono);
+  font-size: 0.71rem;
+  color: var(--color-text-muted);
+  background: var(--bg-app);
+  border: 1px solid var(--border-color);
+  border-radius: 5px;
+  padding: 6px 9px;
+  white-space: pre-wrap;
+  max-height: 70px;
+  overflow-y: auto;
+  line-height: 1.4;
+}
+
+.branch-logs-commit-author-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.71rem;
+  color: var(--color-text-muted);
+  margin-top: 2px;
+}
+
+.branch-logs-author-meta-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.branch-logs-files-sub-header {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.branch-logs-files-list {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.branch-logs-file-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 9px;
+  border-radius: 6px;
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.12s ease;
+  user-select: none;
+}
+
+.branch-logs-file-row:hover {
+  background: var(--bg-hover);
+  border-color: rgba(255, 255, 255, 0.05);
+}
+
+.branch-logs-file-row.active {
+  background: rgba(139, 92, 246, 0.14);
+  border-color: var(--accent-purple);
+  box-shadow: 0 0 10px -2px rgba(139, 92, 246, 0.2);
+}
+
+.branch-logs-status-pill {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 700;
+  width: 17px;
+  height: 17px;
+  border-radius: 3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.branch-logs-status-pill.added {
+  background: rgba(34, 197, 94, 0.15);
+  color: var(--color-staged);
+  border: 1px solid rgba(34, 197, 94, 0.3);
+}
+
+.branch-logs-status-pill.deleted {
+  background: rgba(239, 68, 68, 0.15);
+  color: var(--color-deleted);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.branch-logs-status-pill.renamed {
+  background: rgba(97, 175, 239, 0.15);
+  color: #61afef;
+  border: 1px solid rgba(97, 175, 239, 0.3);
+}
+
+.branch-logs-status-pill.modified {
+  background: rgba(234, 179, 8, 0.15);
+  color: var(--color-modified);
+  border: 1px solid rgba(234, 179, 8, 0.3);
+}
+
+.branch-logs-file-text-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.branch-logs-file-basename {
+  font-size: 0.75rem;
+  font-weight: 550;
+  color: var(--color-text-bright);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.branch-logs-file-dir {
+  font-size: 0.67rem;
+  color: var(--color-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.7;
+}
+
+.branch-logs-file-stat-col {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.67rem;
+  flex-shrink: 0;
+}
+
+.branch-logs-file-stat-col .stat-add {
+  color: var(--color-staged);
+}
+
+.branch-logs-file-stat-col .stat-del {
+  color: var(--color-deleted);
+}
+
+/* --------------------------------------------------------------------------
+   COLUMN 3: FULL HEIGHT DIFF VIEWER PANE
+   -------------------------------------------------------------------------- */
+.branch-logs-diff-pane {
+  flex: 1;
+  min-width: 480px;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-app);
+}
+
+.branch-logs-diff-pane .pr-diff-viewer {
+  height: 100%;
+  border-radius: 9px;
+  overflow: hidden;
+}
+
+.branch-logs-diff-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex: 1;
+  color: var(--color-text-muted);
+  font-size: 0.78rem;
+  text-align: center;
+  padding: 40px 20px;
+}
+
+.branch-logs-loading-state,
+.branch-logs-empty-notice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 36px 16px;
+  text-align: center;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+
+/* Catppuccin Latte overrides for Branch Logs Modal */
+[data-theme="catppuccin-latte"] .branch-logs-modal {
+  box-shadow: 0 24px 56px -12px rgba(76, 79, 105, 0.25), 0 0 0 1px rgba(76, 79, 105, 0.12);
+}
+
+[data-theme="catppuccin-latte"] .branch-logs-pane {
+  background: #ffffff;
+  border-color: #ccd0da;
+}
+
+[data-theme="catppuccin-latte"] .branch-logs-pane-header {
+  background: rgba(76, 79, 105, 0.05);
+}
+
+[data-theme="catppuccin-latte"] .branch-logs-commit-card-box {
+  background: rgba(76, 79, 105, 0.04);
+}
+
+[data-theme="catppuccin-latte"] .branch-logs-commit-item:hover,
+[data-theme="catppuccin-latte"] .branch-logs-file-row:hover {
+  background: rgba(76, 79, 105, 0.06);
+}
+
+[data-theme="catppuccin-latte"] .branch-logs-commit-item.active,
+[data-theme="catppuccin-latte"] .branch-logs-file-row.active {
+  background: rgba(136, 57, 239, 0.1);
+  border-color: rgba(136, 57, 239, 0.45);
+}

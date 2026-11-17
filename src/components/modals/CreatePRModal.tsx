@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   X,
   GitPullRequest,
@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { invoke } from '@tauri-apps/api/core';
 import { openUrl } from '@tauri-apps/plugin-opener';
-import type { CommitInfo, GitCliResult } from '../../types/git';
+import type { CommitInfo, GitCliResult, PullRequestFileChange } from '../../types/git';
 import type { GlobalSettings, WorkspaceHostingConfig } from '../../types/settings';
 import {
   resolveEffectiveHostingConfig,
@@ -28,6 +28,7 @@ import {
   type EffectiveHostingConfig
 } from '../../services/gitProviderService';
 import { generatePullRequestContent } from '../../services/aiService';
+import PRDiffViewer from '../pr/PRDiffViewer';
 
 export interface PrDiffFile {
   path: string;
@@ -91,6 +92,8 @@ export const CreatePRModal: React.FC<CreatePRModalProps> = React.memo(({
   const [selectedDiffFile, setSelectedDiffFile] = useState<string | null>(null);
   const [fileDiffContent, setFileDiffContent] = useState<string>('');
   const [isLoadingDiff, setIsLoadingDiff] = useState(false);
+  const [diffMode, setDiffMode] = useState<'unified' | 'split'>('unified');
+  const [diffFilterQuery, setDiffFilterQuery] = useState<string>('');
 
   // Branch sync status relative to origin
   const [isSourcePublished, setIsSourcePublished] = useState(true);
@@ -182,20 +185,39 @@ export const CreatePRModal: React.FC<CreatePRModalProps> = React.memo(({
   const fetchFileDiff = async (filePath: string, target: string, source: string) => {
     setIsLoadingDiff(true);
     try {
-      const patchRes = await invoke<GitCliResult>('run_git_cli_cmd', {
+      // 1. Try to find merge-base so it produces a pure 2-way diff (matching GitHub/GitLab PR diffs)
+      const mbRes = await invoke<GitCliResult>('run_git_cli_cmd', {
         repoPath,
-        args: ['diff', `${target}...refs/heads/${source}`, '--', filePath],
-      });
-      if (patchRes.exit_code === 0) {
-        setFileDiffContent(patchRes.stdout);
-      } else {
-        // Fallback to plain diff without refs/heads prefix
-        const fallbackRes = await invoke<GitCliResult>('run_git_cli_cmd', {
+        args: ['merge-base', target, `refs/heads/${source}`],
+      }).catch(() => null);
+
+      const mergeBase = (mbRes && mbRes.exit_code === 0 && mbRes.stdout.trim()) 
+        ? mbRes.stdout.trim() 
+        : null;
+
+      let patchRes: GitCliResult | null = null;
+      if (mergeBase) {
+        patchRes = await invoke<GitCliResult>('run_git_cli_cmd', {
+          repoPath,
+          args: ['diff', mergeBase, `refs/heads/${source}`, '--', filePath],
+        }).catch(() => null);
+      }
+
+      if (!patchRes || patchRes.exit_code !== 0) {
+        patchRes = await invoke<GitCliResult>('run_git_cli_cmd', {
+          repoPath,
+          args: ['diff', `${target}...refs/heads/${source}`, '--', filePath],
+        }).catch(() => null);
+      }
+
+      if (!patchRes || patchRes.exit_code !== 0) {
+        patchRes = await invoke<GitCliResult>('run_git_cli_cmd', {
           repoPath,
           args: ['diff', `${target}...${source}`, '--', filePath],
-        });
-        setFileDiffContent(fallbackRes.stdout || '');
+        }).catch(() => null);
       }
+
+      setFileDiffContent((patchRes && patchRes.exit_code === 0) ? (patchRes.stdout || '') : '');
     } catch {
       setFileDiffContent('');
     } finally {
@@ -514,9 +536,28 @@ export const CreatePRModal: React.FC<CreatePRModalProps> = React.memo(({
   const totalAdditions = diffFiles.reduce((acc, f) => acc + f.additions, 0);
   const totalDeletions = diffFiles.reduce((acc, f) => acc + f.deletions, 0);
 
+  const selectedFileChange: PullRequestFileChange | null = useMemo(() => {
+    if (!selectedDiffFile) return null;
+    const match = diffFiles.find(f => f.path === selectedDiffFile);
+    return {
+      filename: selectedDiffFile,
+      status: match ? match.status : 'M',
+      additions: match ? match.additions : 0,
+      deletions: match ? match.deletions : 0,
+      changes: match ? match.additions + match.deletions : 0,
+      patch: fileDiffContent,
+    };
+  }, [selectedDiffFile, diffFiles, fileDiffContent]);
+
+  const filteredDiffFiles = useMemo(() => {
+    if (!diffFilterQuery.trim()) return diffFiles;
+    const q = diffFilterQuery.toLowerCase();
+    return diffFiles.filter(f => f.path.toLowerCase().includes(q));
+  }, [diffFiles, diffFilterQuery]);
+
   return (
     <div className="dialog-overlay" onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="dialog-content pr-modal-content" style={{ maxWidth: '720px' }}>
+      <div className="dialog-content pr-modal-content" style={{ maxWidth: activeTab === 'diff' ? '920px' : '720px', transition: 'max-width 0.2s ease' }}>
         {/* Header */}
         <div className="pr-modal-header">
           <div className="pr-modal-header-left">
@@ -582,6 +623,10 @@ export const CreatePRModal: React.FC<CreatePRModalProps> = React.memo(({
                     value={targetSearchQuery}
                     onChange={e => setTargetSearchQuery(e.target.value)}
                     autoFocus
+                    autoComplete="off"
+                    autoCorrect="off"
+                    autoCapitalize="off"
+                    spellCheck="false"
                   />
                   {targetSearchQuery && (
                     <button
@@ -670,6 +715,10 @@ export const CreatePRModal: React.FC<CreatePRModalProps> = React.memo(({
                     value={sourceSearchQuery}
                     onChange={e => setSourceSearchQuery(e.target.value)}
                     autoFocus
+                    autoComplete="off"
+                    autoCorrect="off"
+                    autoCapitalize="off"
+                    spellCheck="false"
                   />
                   {sourceSearchQuery && (
                     <button
@@ -807,6 +856,10 @@ export const CreatePRModal: React.FC<CreatePRModalProps> = React.memo(({
                 onChange={e => setTitle(e.target.value)}
                 placeholder="e.g. feat: add pull request creation workflow"
                 autoFocus
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="off"
+                spellCheck="false"
               />
             </div>
 
@@ -833,6 +886,10 @@ export const CreatePRModal: React.FC<CreatePRModalProps> = React.memo(({
                 onChange={e => setBody(e.target.value)}
                 placeholder="Describe your changes, rationale, testing plan, or issue links..."
                 rows={5}
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="off"
+                spellCheck="false"
               />
             </div>
 
@@ -873,8 +930,35 @@ export const CreatePRModal: React.FC<CreatePRModalProps> = React.memo(({
                       <span className="pr-stat-del">-{totalDeletions}</span>
                     </div>
                   </div>
+
+                  {/* Filter Search Input */}
+                  <div className="pr-diff-search-box">
+                    <Search size={11} className="pr-diff-search-icon" />
+                    <input
+                      type="text"
+                      className="pr-diff-search-input"
+                      placeholder="Filter files..."
+                      value={diffFilterQuery}
+                      onChange={e => setDiffFilterQuery(e.target.value)}
+                      autoComplete="off"
+                      autoCorrect="off"
+                      autoCapitalize="off"
+                      spellCheck="false"
+                    />
+                    {diffFilterQuery && (
+                      <button
+                        type="button"
+                        className="pr-diff-search-clear"
+                        onClick={() => setDiffFilterQuery('')}
+                        title="Clear filter"
+                      >
+                        <X size={10} />
+                      </button>
+                    )}
+                  </div>
+
                   <div className="pr-diff-files-list">
-                    {diffFiles.map(file => {
+                    {filteredDiffFiles.map(file => {
                       const isSelected = file.path === selectedDiffFile;
                       const fileName = file.path.split('/').pop() || file.path;
                       const fileDir = file.path.includes('/') ? file.path.substring(0, file.path.lastIndexOf('/')) : '';
@@ -906,41 +990,20 @@ export const CreatePRModal: React.FC<CreatePRModalProps> = React.memo(({
                   </div>
                 </div>
 
-                {/* Diff Code Panel */}
+                {/* Diff Code Panel with PRDiffViewer */}
                 <div className="pr-diff-content-panel">
-                  <div className="pr-diff-content-header">
-                    <span>{selectedDiffFile || 'Select a file'}</span>
-                  </div>
-                  <div className="pr-diff-lines-container">
-                    {isLoadingDiff ? (
-                      <div className="pr-diff-loading">
-                        <RefreshCw size={14} className="spin-icon" />
-                        <span>Loading diff...</span>
-                      </div>
-                    ) : fileDiffContent ? (
-                      fileDiffContent.split('\n').map((line, idx) => {
-                        const isAdd = line.startsWith('+') && !line.startsWith('+++');
-                        const isDel = line.startsWith('-') && !line.startsWith('---');
-                        const isHunk = line.startsWith('@@');
-                        const isHeader = line.startsWith('diff ') || line.startsWith('index ') || line.startsWith('--- ') || line.startsWith('+++ ');
-                        return (
-                          <div
-                            key={idx}
-                            className={`pr-diff-code-line ${isAdd ? 'addition' : isDel ? 'deletion' : isHunk ? 'hunk' : isHeader ? 'header' : 'context'}`}
-                          >
-                            <span className="pr-diff-line-marker">
-                              {isAdd ? '+' : isDel ? '-' : isHunk ? '@' : ' '}
-                            </span>
-                            <span className="pr-diff-line-text">{line}</span>
-                          </div>
-                        );
-                      })
-                    ) : (
-                      <div className="pr-diff-empty">
-                        <span>Select a file from the sidebar to inspect its diff</span>
-                      </div>
-                    )}
-                  </div>
+                  {isLoadingDiff ? (
+                    <div className="pr-diff-loading">
+                      <RefreshCw size={16} className="spin-icon" style={{ color: 'var(--accent-purple)' }} />
+                      <span>Loading diff...</span>
+                    </div>
+                  ) : (
+                    <PRDiffViewer
+                      file={selectedFileChange}
+                      diffMode={diffMode}
+                      onChangeDiffMode={setDiffMode}
+                    />
+                  )}
                 </div>
               </div>
             )}

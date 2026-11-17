@@ -18,6 +18,7 @@ import {
   RefreshCw,
   GitPullRequest,
   ExternalLink,
+  History,
 } from "lucide-react";
 import type { GitHubPR, StashEntry, BranchInfo } from "../../types/git";
 
@@ -77,6 +78,7 @@ interface SidebarProps {
   isFetchingPRs?: boolean;
   hasHostingAuth?: boolean;
   prTerm?: string;
+  onOpenBranchLogs?: (branch: string, isRemote?: boolean) => void;
 }
 
 const Sidebar: React.FC<SidebarProps> = ({
@@ -85,6 +87,7 @@ const Sidebar: React.FC<SidebarProps> = ({
   workspaces,
   onOpenFolderPicker,
   onOpenCreatePRModal,
+  onOpenBranchLogs,
   activePRNumber,
   onSelectPR,
   onRefreshPRs,
@@ -528,7 +531,13 @@ const Sidebar: React.FC<SidebarProps> = ({
                         className={`branch-item ${currentBranch === bName ? "active" : ""}`}
                         onDragOver={handleDragOverBranch}
                         onDrop={handleDropOnBranch}
-                        onClick={() => startCheckoutBranch(bName)}
+                        onClick={() => {
+                          if (currentBranch === bName) {
+                            onOpenBranchLogs?.(bName, false);
+                          } else {
+                            startCheckoutBranch(bName);
+                          }
+                        }}
                         onContextMenu={(e) => {
                           e.preventDefault();
                           e.stopPropagation();
@@ -602,6 +611,19 @@ const Sidebar: React.FC<SidebarProps> = ({
                               className="branch-action-icon-btn"
                               onClick={(e) => {
                                 e.stopPropagation();
+                                onOpenBranchLogs?.(bName, false);
+                              }}
+                              title={`View Branch Logs for '${bName}'`}
+                            >
+                              <History
+                                size={12}
+                                style={{ color: "var(--accent-purple-bright)" }}
+                              />
+                            </button>
+                            <button
+                              className="branch-action-icon-btn"
+                              onClick={(e) => {
+                                e.stopPropagation();
                                 onOpenCreatePRModal?.(bName);
                               }}
                               title={`Create Pull / Merge Request from '${bName}'`}
@@ -633,6 +655,19 @@ const Sidebar: React.FC<SidebarProps> = ({
                                 ahead > 0 || behind > 0 ? "4px" : "auto",
                             }}
                           >
+                            <button
+                              className="branch-action-icon-btn"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onOpenBranchLogs?.(bName, false);
+                              }}
+                              title={`View Branch Logs for '${bName}'`}
+                            >
+                              <History
+                                size={12}
+                                style={{ color: "var(--accent-purple-bright)" }}
+                              />
+                            </button>
                             <button
                               className="branch-action-icon-btn"
                               onClick={(e) => {
@@ -797,6 +832,19 @@ const Sidebar: React.FC<SidebarProps> = ({
                               marginLeft: "auto",
                             }}
                           >
+                            <button
+                              className="branch-action-icon-btn"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onOpenBranchLogs?.(rName, true);
+                              }}
+                              title={`View Branch Logs for '${rName}'`}
+                            >
+                              <History
+                                size={12}
+                                style={{ color: "var(--accent-blue)" }}
+                              />
+                            </button>
                             <button
                               className="branch-action-icon-btn"
                               onClick={(e) => {
@@ -1213,6 +1261,22 @@ const Sidebar: React.FC<SidebarProps> = ({
             }}
           >
             BRANCH: {branchContextMenu.branch}
+          </div>
+
+          <div
+            className="dropdown-menu-item"
+            onClick={() => {
+              const b = branchContextMenu.branch;
+              const isR = branchContextMenu.isRemote;
+              setBranchContextMenu(null);
+              onOpenBranchLogs?.(b, isR);
+            }}
+          >
+            <History
+              size={13}
+              style={{ color: "var(--accent-purple-bright)" }}
+            />
+            <span>View Branch Logs...</span>
           </div>
 
           {!branchContextMenu.isRemote && (
