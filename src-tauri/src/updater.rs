@@ -193,3 +193,64 @@ pub async fn download_and_install_update(
 pub fn restart_app(app: tauri::AppHandle) {
     app.restart();
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_app_build_info_serialization() {
+        let info = AppBuildInfo {
+            version: "0.1.0".to_string(),
+            app_name: "stagenode".to_string(),
+            default_channel: "dev".to_string(),
+        };
+
+        let json = serde_json::to_string(&info).expect("Failed to serialize build info");
+        assert!(json.contains("\"version\":\"0.1.0\""));
+        assert!(json.contains("\"app_name\":\"stagenode\""));
+        assert!(json.contains("\"default_channel\":\"dev\""));
+    }
+
+    #[test]
+    fn test_app_update_info_serialization() {
+        let update_available = AppUpdateInfo {
+            available: true,
+            current_version: "0.1.0".to_string(),
+            version: Some("0.2.0".to_string()),
+            date: Some("2026-11-17".to_string()),
+            body: Some("Exciting release notes".to_string()),
+        };
+
+        let json = serde_json::to_string(&update_available).expect("Failed to serialize update info");
+        assert!(json.contains("\"available\":true"));
+        assert!(json.contains("\"current_version\":\"0.1.0\""));
+        assert!(json.contains("\"version\":\"0.2.0\""));
+
+        let up_to_date = AppUpdateInfo {
+            available: false,
+            current_version: "0.1.0".to_string(),
+            version: None,
+            date: None,
+            body: None,
+        };
+        let up_to_date_json = serde_json::to_string(&up_to_date).expect("Failed to serialize up to date");
+        assert!(up_to_date_json.contains("\"available\":false"));
+        assert!(up_to_date_json.contains("\"version\":null"));
+    }
+
+    #[test]
+    fn test_update_download_progress_payload_serialization() {
+        let payload = UpdateDownloadProgressPayload {
+            downloaded: 1048576,
+            total: Some(5242880),
+            percentage: Some(20.0),
+        };
+
+        let json = serde_json::to_string(&payload).expect("Failed to serialize progress");
+        assert!(json.contains("\"downloaded\":1048576"));
+        assert!(json.contains("\"total\":5242880"));
+        assert!(json.contains("\"percentage\":20.0"));
+    }
+}
+

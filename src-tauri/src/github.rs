@@ -1417,3 +1417,226 @@ pub fn update_pull_request_state_impl(payload: &UpdatePullRequestStatePayload) -
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_url_encode_component() {
+        // Unreserved characters remain unchanged
+        let unreserved = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_.~";
+        assert_eq!(url_encode_component(unreserved), unreserved);
+
+        // Reserved characters
+        assert_eq!(url_encode_component("hello world"), "hello%20world");
+        assert_eq!(url_encode_component("a/b/c"), "a%2Fb%2Fc");
+        assert_eq!(url_encode_component("name=john&age=30"), "name%3Djohn%26age%3D30");
+        assert_eq!(url_encode_component("test?#@:"), "test%3F%23%40%3A");
+
+        // Unicode / multi-byte UTF-8
+        let encoded_emoji = url_encode_component("🎉");
+        assert_eq!(encoded_emoji, "%F0%9F%8E%89");
+    }
+
+    #[test]
+    fn test_normalize_host() {
+        // Standard HTTPS with trailing slash
+        assert_eq!(normalize_host("https://api.github.com/", "https://github.com"), "https://api.github.com");
+        // Multiple trailing slashes
+        assert_eq!(normalize_host("https://gitlab.com///", "https://gitlab.com"), "https://gitlab.com");
+        // HTTP
+        assert_eq!(normalize_host("http://localhost:3000/", "http://localhost:3000"), "http://localhost:3000");
+        // Missing scheme (defaults to https)
+        assert_eq!(normalize_host("gitea.example.internal", "https://gitea.com"), "https://gitea.example.internal");
+        // Empty string falls back to default
+        assert_eq!(normalize_host("", "https://github.com"), "https://github.com");
+        assert_eq!(normalize_host("   ", "https://gitlab.com"), "https://gitlab.com");
+    }
+
+    #[test]
+    fn test_make_auth_headers_github() {
+        let headers = make_auth_headers("github", "ghp_123456789", None);
+        assert!(headers.iter().any(|(k, v)| *k == "Authorization" && v == "Bearer ghp_123456789"));
+        assert!(headers.iter().any(|(k, v)| *k == "Accept" && v == "application/vnd.github+json"));
+    }
+
+    #[test]
+    fn test_make_auth_headers_gitlab() {
+        let headers = make_auth_headers("gitlab", "glpat-secrettoken", None);
+        assert!(headers.iter().any(|(k, v)| *k == "PRIVATE-TOKEN" && v == "glpat-secrettoken"));
+        assert!(headers.iter().any(|(k, v)| *k == "Accept" && v == "application/json"));
+    }
+
+    #[test]
+    fn test_make_auth_headers_bitbucket() {
+        let headers = make_auth_headers("bitbucket", "app_password_123", Some("my_username"));
+        let auth_hdr = headers.iter().find(|(k, _)| *k == "Authorization").expect("Missing Authorization header");
+        assert!(auth_hdr.1.starts_with("Basic "));
+    }
+
+    #[test]
+    fn test_make_auth_headers_gitea() {
+        let headers = make_auth_headers("gitea", "gitea_token_abc", None);
+        assert!(headers.iter().any(|(k, v)| *k == "Authorization" && v == "token gitea_token_abc"));
+    }
+
+    #[test]
+    fn test_parse_pr_from_json_github() {
+        let json = serde_json::json!({
+            "number": 42,
+            "title": "Add feature X",
+            "state": "open",
+            "draft": false,
+            "html_url": "https://github.com/owner/repo/pull/42",
+            "user": {
+                "login": "octocat",
+                "avatar_url": "https://avatars.githubusercontent.com/u/583231"
+            },
+            "head": {
+                "ref": "feature-x"
+            },
+            "base": {
+                "ref": "main"
+            }
+        });
+
+        let pr = parse_pr_from_json(&json, "github").expect("Failed to parse GitHub PR");
+        assert_eq!(pr.number, 42);
+        assert_eq!(pr.title, "Add feature X");
+        assert_eq!(pr.state, "open");
+        assert_eq!(pr.draft, Some(false));
+        assert_eq!(pr.html_url, "https://github.com/owner/repo/pull/42");
+        assert_eq!(pr.user.unwrap().login, "octocat");
+        assert_eq!(pr.head.ref_name, "feature-x");
+        assert_eq!(pr.base.ref_name, "main");
+        assert_eq!(pr.provider, "github");
+    }
+
+    #[test]
+    fn test_parse_pr_from_json_gitlab() {
+        let json = serde_json::json!({
+            "iid": 17,
+            "title": "Resolve issue 10",
+            "state": "opened",
+            "draft": true,
+            "web_url": "https://gitlab.com/group/project/-/merge_requests/17",
+            "source_branch": "fix/issue-10",
+            "target_branch": "master",
+            "author": {
+                "username": "tanuki",
+                "avatar_url": "https://gitlab.com/uploads/user/avatar.png"
+            }
+        });
+
+        let pr = parse_pr_from_json(&json, "gitlab").expect("Failed to parse GitLab MR");
+        assert_eq!(pr.number, 17);
+        assert_eq!(pr.title, "Resolve issue 10");
+        assert_eq!(pr.state, "opened");
+        assert_eq!(pr.draft, Some(true));
+        assert_eq!(pr.html_url, "https://gitlab.com/group/project/-/merge_requests/17");
+        assert_eq!(pr.user.unwrap().login, "tanuki");
+        assert_eq!(pr.head.ref_name, "fix/issue-10");
+        assert_eq!(pr.base.ref_name, "master");
+        assert_eq!(pr.provider, "gitlab");
+    }
+
+    #[test]
+    fn test_parse_pr_from_json_bitbucket() {
+        let json = serde_json::json!({
+            "id": 8,
+            "title": "Bitbucket PR",
+            "state": "OPEN",
+            "links": {
+                "html": {
+                    "href": "https://bitbucket.org/workspace/repo/pull-requests/8"
+                }
+            },
+            "source": {
+                "branch": {
+                    "name": "dev"
+                }
+            },
+            "destination": {
+                "branch": {
+                    "name": "main"
+                }
+            },
+            "author": {
+                "nickname": "bb_user"
+            }
+        });
+
+        let pr = parse_pr_from_json(&json, "bitbucket").expect("Failed to parse Bitbucket PR");
+        assert_eq!(pr.number, 8);
+        assert_eq!(pr.title, "Bitbucket PR");
+        assert_eq!(pr.state, "OPEN");
+        assert_eq!(pr.head.ref_name, "dev");
+        assert_eq!(pr.base.ref_name, "main");
+        assert_eq!(pr.user.unwrap().login, "bb_user");
+        assert_eq!(pr.provider, "bitbucket");
+    }
+
+    #[test]
+    fn test_parse_pr_from_json_gitea() {
+        let json = serde_json::json!({
+            "number": 5,
+            "title": "Gitea Pull",
+            "state": "open",
+            "html_url": "https://gitea.com/owner/repo/pulls/5",
+            "head": {
+                "ref": "patch-1"
+            },
+            "base": {
+                "ref": "main"
+            },
+            "user": {
+                "login": "tea_drinker"
+            }
+        });
+
+        let pr = parse_pr_from_json(&json, "gitea").expect("Failed to parse Gitea PR");
+        assert_eq!(pr.number, 5);
+        assert_eq!(pr.title, "Gitea Pull");
+        assert_eq!(pr.provider, "gitea");
+    }
+
+    #[test]
+    fn test_parse_pr_from_json_malformed() {
+        // Missing required field "title"
+        let json = serde_json::json!({
+            "number": 1,
+            "state": "open"
+        });
+        assert!(parse_pr_from_json(&json, "github").is_none());
+
+        // Empty json
+        let empty = serde_json::json!({});
+        assert!(parse_pr_from_json(&empty, "github").is_none());
+    }
+
+    #[test]
+    fn test_payload_serde_roundtrip() {
+        let payload = CreatePullRequestPayload {
+            provider: "github".to_string(),
+            host_url: "https://github.com".to_string(),
+            owner: "testowner".to_string(),
+            repo: "testrepo".to_string(),
+            full_path: "testowner/testrepo".to_string(),
+            token: "secret".to_string(),
+            bitbucket_username: None,
+            title: "PR Title".to_string(),
+            body: "PR Body".to_string(),
+            head: "feature".to_string(),
+            base: "main".to_string(),
+            draft: false,
+        };
+
+        let json = serde_json::to_string(&payload).expect("Serialize failed");
+        let decoded: CreatePullRequestPayload = serde_json::from_str(&json).expect("Deserialize failed");
+        assert_eq!(decoded.owner, "testowner");
+        assert_eq!(decoded.title, "PR Title");
+        assert_eq!(decoded.draft, false);
+    }
+}
+

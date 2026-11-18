@@ -584,5 +584,282 @@ pub fn discard_files_changes_impl(repo_path: &str, file_paths: Vec<String>) -> R
     Ok(())
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tempfile::TempDir;
+    use std::fs;
+    use std::path::Path;
+
+    fn setup_test_repo() -> (TempDir, git2::Repository) {
+        let dir = TempDir::new().expect("Failed to create temp dir");
+        let repo = git2::Repository::init(dir.path()).expect("Failed to init repo");
+
+        let mut config = repo.config().expect("Failed to get config");
+        config.set_str("user.name", "Test Committer").expect("Failed to set user.name");
+        config.set_str("user.email", "committer@test.com").expect("Failed to set user.email");
+
+        (dir, repo)
+    }
+
+    fn create_commit(repo: &git2::Repository, message: &str, file_name: &str, content: &str) -> git2::Oid {
+        let workdir = repo.workdir().expect("No workdir");
+        let file_path = workdir.join(file_name);
+        fs::write(&file_path, content).expect("Failed to write file");
+
+        let mut index = repo.index().expect("Failed to get index");
+        index.add_path(Path::new(file_name)).expect("Failed to add path to index");
+        index.write().expect("Failed to write index");
+
+        let tree_id = index.write_tree().expect("Failed to write tree");
+        let tree = repo.find_tree(tree_id).expect("Failed to find tree");
+
+        let sig = git2::Signature::now("Test Committer", "committer@test.com").expect("Failed to create signature");
+
+        let parents = match repo.head() {
+            Ok(head_ref) => {
+                let target = head_ref.target().expect("HEAD has no target");
+                vec![repo.find_commit(target).expect("Failed to find parent commit")]
+            }
+            Err(_) => vec![],
+        };
+
+        let parent_refs: Vec<&git2::Commit> = parents.iter().collect();
+
+        repo.commit(
+            Some("HEAD"),
+            &sig,
+            &sig,
+            message,
+            &tree,
+            &parent_refs,
+        ).expect("Failed to create commit")
+    }
+
+    #[test]
+    fn test_parse_file_status_conflicted() {
+        let status = git2::Status::CONFLICTED;
+        let (staged, unstaged) = parse_file_status(status);
+        assert_eq!(staged, Some("Conflict".to_string()));
+        assert_eq!(unstaged, Some("Conflict".to_string()));
+    }
+
+    #[test]
+    fn test_parse_file_status_index_variations() {
+        let (staged, unstaged) = parse_file_status(git2::Status::INDEX_NEW);
+        assert_eq!(staged, Some("Added".to_string()));
+        assert_eq!(unstaged, None);
+
+        let (staged, _) = parse_file_status(git2::Status::INDEX_MODIFIED);
+        assert_eq!(staged, Some("Modified".to_string()));
+
+        let (staged, _) = parse_file_status(git2::Status::INDEX_DELETED);
+        assert_eq!(staged, Some("Deleted".to_string()));
+
+        let (staged, _) = parse_file_status(git2::Status::INDEX_RENAMED);
+        assert_eq!(staged, Some("Renamed".to_string()));
+
+        let (staged, _) = parse_file_status(git2::Status::INDEX_TYPECHANGE);
+        assert_eq!(staged, Some("Typechange".to_string()));
+    }
+
+    #[test]
+    fn test_parse_file_status_worktree_variations() {
+        let (staged, unstaged) = parse_file_status(git2::Status::WT_NEW);
+        assert_eq!(staged, None);
+        assert_eq!(unstaged, Some("Untracked".to_string()));
+
+        let (_, unstaged) = parse_file_status(git2::Status::WT_MODIFIED);
+        assert_eq!(unstaged, Some("Modified".to_string()));
+
+        let (_, unstaged) = parse_file_status(git2::Status::WT_DELETED);
+        assert_eq!(unstaged, Some("Deleted".to_string()));
+
+        let (_, unstaged) = parse_file_status(git2::Status::WT_RENAMED);
+        assert_eq!(unstaged, Some("Renamed".to_string()));
+
+        let (_, unstaged) = parse_file_status(git2::Status::WT_TYPECHANGE);
+        assert_eq!(unstaged, Some("Typechange".to_string()));
+    }
+
+    #[test]
+    fn test_parse_file_status_clean() {
+        let (staged, unstaged) = parse_file_status(git2::Status::empty());
+        assert_eq!(staged, None);
+        assert_eq!(unstaged, None);
+    }
+
+    #[test]
+    fn test_parse_file_status_staged_and_unstaged() {
+        let status = git2::Status::INDEX_NEW | git2::Status::WT_MODIFIED;
+        let (staged, unstaged) = parse_file_status(status);
+        assert_eq!(staged, Some("Added".to_string()));
+        assert_eq!(unstaged, Some("Modified".to_string()));
+    }
+
+    #[test]
+    fn test_get_git_status_lifecycle() {
+        let (dir, _repo) = setup_test_repo();
+        let repo_path = dir.path().to_str().unwrap();
+
+        // 1. Initial clean status
+        let status = get_git_status_impl(repo_path).expect("Failed to get status");
+        assert!(status.files.is_empty());
+
+        // 2. Create untracked file
+        fs::write(dir.path().join("file.txt"), "hello world").unwrap();
+        let status = get_git_status_impl(repo_path).expect("Failed to get status");
+        assert_eq!(status.files.len(), 1);
+        assert_eq!(status.files[0].path, "file.txt");
+        assert_eq!(status.files[0].unstaged_status, Some("Untracked".to_string()));
+        assert_eq!(status.files[0].staged_status, None);
+
+        // 3. Stage the file
+        stage_file_impl(repo_path, "file.txt").expect("Failed to stage file");
+        let status = get_git_status_impl(repo_path).expect("Failed to get status");
+        assert_eq!(status.files.len(), 1);
+        assert_eq!(status.files[0].staged_status, Some("Added".to_string()));
+        assert_eq!(status.files[0].unstaged_status, None);
+
+        // 4. Unstage the file
+        unstage_file_impl(repo_path, "file.txt").expect("Failed to unstage file");
+        let status = get_git_status_impl(repo_path).expect("Failed to get status");
+        assert_eq!(status.files.len(), 1);
+        assert_eq!(status.files[0].unstaged_status, Some("Untracked".to_string()));
+        assert_eq!(status.files[0].staged_status, None);
+    }
+
+    #[test]
+    fn test_stage_and_unstage_multiple_files() {
+        let (dir, _repo) = setup_test_repo();
+        let repo_path = dir.path().to_str().unwrap();
+
+        fs::write(dir.path().join("a.txt"), "aaa").unwrap();
+        fs::write(dir.path().join("b.txt"), "bbb").unwrap();
+        fs::write(dir.path().join("c.txt"), "ccc").unwrap();
+
+        let files = vec!["a.txt".to_string(), "b.txt".to_string(), "c.txt".to_string()];
+        stage_files_impl(repo_path, files.clone()).expect("Failed to stage multiple files");
+
+        let status = get_git_status_impl(repo_path).expect("Failed to get status");
+        assert_eq!(status.files.len(), 3);
+        for f in &status.files {
+            assert_eq!(f.staged_status, Some("Added".to_string()));
+        }
+
+        unstage_files_impl(repo_path, files).expect("Failed to unstage multiple files");
+        let status = get_git_status_impl(repo_path).expect("Failed to get status");
+        assert_eq!(status.files.len(), 3);
+        for f in &status.files {
+            assert_eq!(f.unstaged_status, Some("Untracked".to_string()));
+        }
+    }
+
+    #[test]
+    fn test_get_git_log_and_limits() {
+        let (dir, repo) = setup_test_repo();
+        let repo_path = dir.path().to_str().unwrap();
+
+        create_commit(&repo, "Initial commit", "init.txt", "initial");
+        create_commit(&repo, "Second commit", "second.txt", "second content");
+        create_commit(&repo, "Third commit", "third.txt", "third content");
+
+        let logs = get_git_log_impl(repo_path, None).expect("Failed to get git log");
+        assert_eq!(logs.len(), 3);
+        assert_eq!(logs[0].message, "Third commit");
+        assert_eq!(logs[1].message, "Second commit");
+        assert_eq!(logs[2].message, "Initial commit");
+        assert_eq!(logs[0].short_id.len(), 7);
+        assert_eq!(logs[0].author, "Test Committer");
+        assert_eq!(logs[0].email, "committer@test.com");
+        assert_eq!(logs[0].parents.len(), 1);
+        assert_eq!(logs[2].parents.len(), 0);
+
+        let limited_logs = get_git_log_impl(repo_path, Some(2)).expect("Failed to get limited log");
+        assert_eq!(limited_logs.len(), 2);
+        assert_eq!(limited_logs[0].message, "Third commit");
+        assert_eq!(limited_logs[1].message, "Second commit");
+    }
+
+    #[test]
+    fn test_get_branches_and_all_branches() {
+        let (dir, repo) = setup_test_repo();
+        let repo_path = dir.path().to_str().unwrap();
+
+        create_commit(&repo, "Initial commit", "README.md", "hello");
+
+        let head_commit = repo.head().unwrap().peel_to_commit().unwrap();
+        repo.branch("feature/alpha", &head_commit, false).expect("Failed to create branch");
+
+        let local_branches = get_branches_impl(repo_path).expect("Failed to get branches");
+        assert!(local_branches.contains(&"feature/alpha".to_string()));
+
+        let all_branches = get_all_branches_impl(repo_path).expect("Failed to get all branches");
+        let feature = all_branches.iter().find(|b| b.name == "feature/alpha");
+        assert!(feature.is_some());
+        assert_eq!(feature.unwrap().is_remote, false);
+    }
+
+    #[test]
+    fn test_get_file_diff_unstaged_and_staged() {
+        let (dir, repo) = setup_test_repo();
+        let repo_path = dir.path().to_str().unwrap();
+
+        create_commit(&repo, "Initial commit", "code.txt", "line 1\nline 2\nline 3\n");
+
+        fs::write(dir.path().join("code.txt"), "line 1\nline 2 modified\nline 3\nline 4\n").unwrap();
+
+        let unstaged_diff = get_file_diff_impl(repo_path, "code.txt", false).expect("Failed to get unstaged diff");
+        assert!(!unstaged_diff.hunks.is_empty());
+        let hunk = &unstaged_diff.hunks[0];
+        let has_add = hunk.lines.iter().any(|l| l.origin == '+');
+        let has_del = hunk.lines.iter().any(|l| l.origin == '-');
+        assert!(has_add);
+        assert!(has_del);
+
+        stage_file_impl(repo_path, "code.txt").unwrap();
+        let staged_diff = get_file_diff_impl(repo_path, "code.txt", true).expect("Failed to get staged diff");
+        assert!(!staged_diff.hunks.is_empty());
+        let staged_hunk = &staged_diff.hunks[0];
+        assert!(staged_hunk.lines.iter().any(|l| l.origin == '+'));
+    }
+
+    #[test]
+    fn test_discard_file_changes_untracked_and_modified() {
+        let (dir, repo) = setup_test_repo();
+        let repo_path = dir.path().to_str().unwrap();
+
+        // 1. Untracked file
+        let untracked_path = dir.path().join("temp.txt");
+        fs::write(&untracked_path, "temporary").unwrap();
+        assert!(untracked_path.exists());
+        discard_file_changes_impl(repo_path, "temp.txt").expect("Failed to discard untracked");
+        assert!(!untracked_path.exists());
+
+        // 2. Modified committed file
+        create_commit(&repo, "Base commit", "tracked.txt", "original content");
+        let tracked_path = dir.path().join("tracked.txt");
+        fs::write(&tracked_path, "dirty content").unwrap();
+        assert_eq!(fs::read_to_string(&tracked_path).unwrap(), "dirty content");
+
+        discard_file_changes_impl(repo_path, "tracked.txt").expect("Failed to discard modified");
+        assert_eq!(fs::read_to_string(&tracked_path).unwrap(), "original content");
+    }
+
+    #[test]
+    fn test_run_git_cli_cmd() {
+        let (dir, _repo) = setup_test_repo();
+        let repo_path = dir.path().to_str().unwrap();
+
+        let res = run_git_cli_cmd_impl(repo_path, &["rev-parse".to_string(), "--is-inside-work-tree".to_string()]).expect("CLI failed");
+        assert_eq!(res.exit_code, 0);
+        assert_eq!(res.stdout.trim(), "true");
+
+        let fail_res = run_git_cli_cmd_impl(repo_path, &["non-existent-subcommand-123".to_string()]).expect("CLI failed");
+        assert_ne!(fail_res.exit_code, 0);
+    }
+}
+
+
 
 

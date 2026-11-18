@@ -431,6 +431,7 @@ pub fn save_workspace_hosting_settings_impl(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use tempfile::TempDir;
 
     #[test]
     fn test_expand_tilde() {
@@ -442,6 +443,14 @@ mod tests {
         let non_tilde = "/absolute/path/test.txt";
         let non_expanded = expand_tilde(non_tilde);
         assert_eq!(non_expanded, PathBuf::from(non_tilde));
+
+        // Tilde alone
+        let tilde_only = expand_tilde("~");
+        assert!(!tilde_only.to_string_lossy().starts_with("~"));
+
+        // Relative path
+        let relative = expand_tilde("sub/file.txt");
+        assert_eq!(relative, PathBuf::from("sub/file.txt"));
     }
 
     #[test]
@@ -467,6 +476,76 @@ mod tests {
         assert_eq!(deserialized.git_user_name, Some("Test User".into()));
         assert_eq!(deserialized.ai_provider, Some("gemini".into()));
         assert_eq!(deserialized.gemini_api_key, Some("test_key".into()));
+    }
+
+    #[test]
+    fn test_workspace_hosting_config_serialization() {
+        let config = WorkspaceHostingConfig {
+            override_global: true,
+            provider: Some("gitlab".to_string()),
+            host_url: Some("https://gitlab.example.com".to_string()),
+            access_token: Some("glpat-secret".to_string()),
+            bitbucket_username: None,
+            default_base_branch: Some("develop".to_string()),
+        };
+
+        let json = serde_json::to_string(&config).expect("Serialize failed");
+        let decoded: WorkspaceHostingConfig = serde_json::from_str(&json).expect("Deserialize failed");
+
+        assert_eq!(decoded.override_global, true);
+        assert_eq!(decoded.provider, Some("gitlab".to_string()));
+        assert_eq!(decoded.host_url, Some("https://gitlab.example.com".to_string()));
+        assert_eq!(decoded.default_base_branch, Some("develop".to_string()));
+    }
+
+    #[test]
+    fn test_read_and_write_file_content() {
+        let temp_dir = TempDir::new().expect("Failed to create temp dir");
+        let file_path = temp_dir.path().join("nested").join("sub").join("sample.txt");
+        let file_path_str = file_path.to_str().unwrap();
+
+        // 1. Reading non-existent file returns empty string
+        let content = read_file_content_impl(file_path_str).expect("Read non-existent failed");
+        assert_eq!(content, "");
+
+        // 2. Writing creates intermediate directories automatically
+        write_file_content_impl(file_path_str, "custom content 123").expect("Write failed");
+        assert!(file_path.exists());
+
+        // 3. Reading back returns exact content
+        let read_back = read_file_content_impl(file_path_str).expect("Read back failed");
+        assert_eq!(read_back, "custom content 123");
+    }
+
+    #[test]
+    fn test_workspace_settings_git_config_integration() {
+        let temp_dir = TempDir::new().expect("Failed to create temp dir");
+        let repo_path = temp_dir.path().to_str().unwrap();
+        let repo = git2::Repository::init(temp_dir.path()).expect("Failed to init repo");
+
+        // Initially no local identity or remote
+        let initial_ws = get_workspace_settings_impl(repo_path).expect("Failed to get ws settings");
+        assert_eq!(initial_ws.has_local_identity, false);
+        assert_eq!(initial_ws.remote_url, None);
+
+        // Save local settings via save_workspace_settings_impl
+        let updated_ws = save_workspace_settings_impl(
+            repo_path,
+            Some("https://github.com/owner/stagenode-test.git".to_string()),
+            Some("Repo Author".to_string()),
+            Some("repo_author@test.com".to_string()),
+        ).expect("Failed to save ws settings");
+
+        assert_eq!(updated_ws.has_local_identity, true);
+        assert_eq!(updated_ws.local_user_name, Some("Repo Author".to_string()));
+        assert_eq!(updated_ws.local_user_email, Some("repo_author@test.com".to_string()));
+        assert_eq!(updated_ws.remote_url, Some("https://github.com/owner/stagenode-test.git".to_string()));
+
+        // Verify git2 repository configuration directly
+        let config = repo.config().expect("Failed to get repo config");
+        assert_eq!(config.get_string("user.name").unwrap(), "Repo Author");
+        assert_eq!(config.get_string("user.email").unwrap(), "repo_author@test.com");
+        assert_eq!(repo.find_remote("origin").unwrap().url().unwrap(), "https://github.com/owner/stagenode-test.git");
     }
 }
 
