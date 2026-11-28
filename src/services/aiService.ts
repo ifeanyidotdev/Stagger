@@ -132,3 +132,81 @@ BODY:
     body: rest || raw,
   };
 }
+
+export interface GenerateCommitParams {
+  stagedFiles: { path: string; staged_status?: string | null }[];
+  diffStat?: string;
+  diffPatch?: string;
+  amendMessage?: string;
+}
+
+export async function generateCommitMessage(
+  settings: GlobalSettings,
+  params: GenerateCommitParams
+): Promise<{ title: string; description: string }> {
+  const model = getAIModel(settings);
+
+  const filesSummary =
+    params.stagedFiles.length > 0
+      ? params.stagedFiles
+          .map(f => `- ${f.path}${f.staged_status ? ` (${f.staged_status})` : ''}`)
+          .join('\n')
+      : '(No files listed)';
+
+  let diffSection = '';
+  if (params.diffStat) {
+    diffSection += `Changed files summary (--stat):\n${params.diffStat}\n\n`;
+  }
+  if (params.diffPatch) {
+    diffSection += `Diff patch:\n${params.diffPatch}\n\n`;
+  }
+
+  let amendSection = '';
+  if (params.amendMessage) {
+    amendSection = `Previous commit message being amended:\n"${params.amendMessage}"\n\n`;
+  }
+
+  const prompt = `You are an expert software engineer writing a clean, professional Git commit message.
+
+Staged files:
+${filesSummary}
+
+${diffSection}${amendSection}Instructions:
+1. Follow the Conventional Commits specification: <type>(<optional scope>): <imperative summary>.
+   - Allowed types: feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert.
+   - Use imperative, present tense: "add feature", "fix bug", NOT "added" or "adds".
+   - Keep the summary line strictly under 72 characters and lowercase after the colon.
+2. Provide a clear, optional description (bullet points or short paragraph) explaining WHY the changes were made and WHAT was changed.
+3. If this is an amend, refine or expand the previous commit message to accurately reflect the changes.
+
+Return your response in this exact format (first line starting with TITLE:, followed by DESCRIPTION:):
+TITLE: <concise summary line>
+DESCRIPTION:
+<bulleted or paragraph explanation, or leave empty if the title is self-explanatory>
+`;
+
+  const result = await generateText({
+    model,
+    prompt,
+  });
+
+  const raw = result.text.trim();
+  const titleMatch = raw.match(/^TITLE:\s*(.+)$/m);
+  const descMatch = raw.match(/^DESCRIPTION:\s*([\s\S]*)$/m);
+
+  if (titleMatch) {
+    const title = titleMatch[1].trim().replace(/^["']|["']$/g, '');
+    const description = descMatch ? descMatch[1].trim() : '';
+    return { title, description };
+  }
+
+  // Fallback parsing if tokens aren't present
+  const lines = raw.split('\n');
+  const title = (lines[0] || '').replace(/^#+\s*/, '').replace(/^TITLE:\s*/i, '').trim();
+  const description = lines.slice(1).join('\n').replace(/^DESCRIPTION:\s*/i, '').trim();
+
+  return {
+    title: title || 'chore: update changes',
+    description: description,
+  };
+}

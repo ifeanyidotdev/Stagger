@@ -1,6 +1,9 @@
-import React from 'react';
-import { GitCommit, UserPlus, Users, Plus, X } from 'lucide-react';
-import type { GitFileStatus, CommitInfo } from '../../types/git';
+import React, { useState } from 'react';
+import { GitCommit, UserPlus, Users, Plus, X, Sparkles } from 'lucide-react';
+import { invoke } from '@tauri-apps/api/core';
+import type { GitFileStatus, CommitInfo, GitCliResult, ToastType } from '../../types/git';
+import type { GlobalSettings } from '../../types/settings';
+import { generateCommitMessage } from '../../services/aiService';
 
 interface CommitBuilderProps {
   commitTitle: string;
@@ -19,6 +22,10 @@ interface CommitBuilderProps {
   stagedFiles: GitFileStatus[];
   handleCommit: () => void;
   commits?: CommitInfo[];
+  repoPath?: string;
+  globalSettings?: GlobalSettings | null;
+  onOpenSettings?: () => void;
+  addToast?: (type: ToastType, title: string, message: string) => void;
 }
 
 const CommitBuilder: React.FC<CommitBuilderProps> = ({
@@ -38,7 +45,12 @@ const CommitBuilder: React.FC<CommitBuilderProps> = ({
   stagedFiles,
   handleCommit,
   commits = [],
+  repoPath,
+  globalSettings,
+  onOpenSettings,
+  addToast,
 }) => {
+  const [isGeneratingAI, setIsGeneratingAI] = useState(false);
   const isCommitReady = Boolean(commitTitle.trim() && (stagedFiles.length > 0 || amendCommit));
 
   const handleToggleAmend = (checked: boolean) => {
@@ -59,6 +71,114 @@ const CommitBuilder: React.FC<CommitBuilderProps> = ({
       setCoAuthors([...coAuthors, val]);
     }
     setCoAuthorInput("");
+  };
+
+  const handleGenerateAICommit = async () => {
+    if (!globalSettings) {
+      if (addToast) {
+        addToast(
+          "warning",
+          "AI Not Configured",
+          "Please configure your Google Gemini or OpenAI API key in Settings."
+        );
+      }
+      if (onOpenSettings) onOpenSettings();
+      return;
+    }
+
+    const provider = globalSettings.ai_provider || "gemini";
+    const hasKey =
+      provider === "openai"
+        ? Boolean(globalSettings.openai_api_key?.trim())
+        : Boolean(globalSettings.gemini_api_key?.trim());
+
+    if (!hasKey) {
+      if (addToast) {
+        addToast(
+          "warning",
+          "API Key Required",
+          `Please provide a ${provider === "openai" ? "OpenAI" : "Google Gemini"} API key in Settings.`
+        );
+      }
+      if (onOpenSettings) onOpenSettings();
+      return;
+    }
+
+    if (stagedFiles.length === 0 && !amendCommit) {
+      if (addToast) {
+        addToast("info", "No Staged Changes", "Stage the files you want to commit first.");
+      }
+      return;
+    }
+
+    setIsGeneratingAI(true);
+    try {
+      let diffStat = "";
+      let diffPatch = "";
+
+      if (repoPath) {
+        if (stagedFiles.length > 0) {
+          const statRes = await invoke<GitCliResult>("run_git_cli_cmd", {
+            repoPath,
+            args: ["diff", "--cached", "--stat"],
+          });
+          if (statRes.exit_code === 0) {
+            diffStat = statRes.stdout.trim();
+          }
+
+          const patchRes = await invoke<GitCliResult>("run_git_cli_cmd", {
+            repoPath,
+            args: ["diff", "--cached", "--diff-filter=d"],
+          });
+          if (patchRes.exit_code === 0) {
+            diffPatch = patchRes.stdout.trim();
+            if (diffPatch.length > 7000) {
+              diffPatch = diffPatch.slice(0, 7000) + "\n... [diff truncated for brevity]";
+            }
+          }
+        } else if (amendCommit && commits && commits.length > 0) {
+          const statRes = await invoke<GitCliResult>("run_git_cli_cmd", {
+            repoPath,
+            args: ["show", "--stat", "--oneline", "HEAD"],
+          });
+          if (statRes.exit_code === 0) {
+            diffStat = statRes.stdout.trim();
+          }
+        }
+      }
+
+      const result = await generateCommitMessage(globalSettings, {
+        stagedFiles: stagedFiles.map(f => ({
+          path: f.path,
+          staged_status: f.staged_status,
+        })),
+        diffStat,
+        diffPatch,
+        amendMessage: amendCommit && commits && commits.length > 0 ? commits[0].message : undefined,
+      });
+
+      if (result.title) {
+        setCommitTitle(result.title);
+      }
+      if (result.description) {
+        setCommitDesc(result.description);
+      }
+
+      if (addToast) {
+        addToast(
+          "success",
+          "Commit Message Generated",
+          `Generated with ${provider === "openai" ? "OpenAI" : "Gemini"}`
+        );
+      }
+    } catch (err: any) {
+      console.error("AI commit message generation failed:", err);
+      if (addToast) {
+        addToast("error", "Generation Failed", err?.message || String(err));
+      }
+    } finally {
+      setIsGeneratingAI(false);
+    }
   };
 
   return (
@@ -172,6 +292,21 @@ const CommitBuilder: React.FC<CommitBuilderProps> = ({
           >
             <UserPlus size={14} />
             {coAuthors.length > 0 && <span className="coauthor-count-badge">{coAuthors.length}</span>}
+          </button>
+
+          <button
+            type="button"
+            className={`ai-commit-btn ${isGeneratingAI ? "generating" : ""}`}
+            onClick={handleGenerateAICommit}
+            disabled={isGeneratingAI || (stagedFiles.length === 0 && !amendCommit)}
+            title={
+              stagedFiles.length === 0 && !amendCommit
+                ? "Stage changes first to generate commit message"
+                : `Generate commit message with ${globalSettings?.ai_provider === 'openai' ? 'OpenAI' : 'Google Gemini'}`
+            }
+          >
+            <Sparkles size={13} className={isGeneratingAI ? "spin-icon" : ""} />
+            <span>{isGeneratingAI ? "Generating..." : "Generate with AI"}</span>
           </button>
 
           <label className="checkbox-label commit-amend-label">

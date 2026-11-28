@@ -2928,6 +2928,62 @@ button, input, textarea, select, a, .workspace-trigger-btn, .topbar-workspace-bt
   line-height: 1.1;
 }
 
+/* AI Commit Message Generator Button in CommitBuilder */
+.ai-commit-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.16), rgba(168, 85, 247, 0.1));
+  border: 1px solid rgba(139, 92, 246, 0.38);
+  color: var(--accent-purple-bright);
+  font-family: var(--font-sans);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 0 10px -2px rgba(139, 92, 246, 0.2);
+  user-select: none;
+}
+
+.ai-commit-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.28), rgba(168, 85, 247, 0.2));
+  border-color: var(--accent-purple);
+  box-shadow: 0 0 14px -1px rgba(139, 92, 246, 0.4);
+  color: #ffffff;
+  transform: translateY(-0.5px);
+}
+
+.ai-commit-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+  background: rgba(255, 255, 255, 0.03);
+  border-color: var(--border-color);
+  color: var(--color-text-muted);
+}
+
+.ai-commit-btn.generating {
+  opacity: 0.85;
+  cursor: wait;
+  border-color: var(--accent-purple);
+}
+
+/* Catppuccin Latte override for AI Commit button */
+[data-theme="catppuccin-latte"] .ai-commit-btn {
+  background: linear-gradient(135deg, rgba(136, 57, 239, 0.1), rgba(136, 57, 239, 0.05));
+  border-color: rgba(136, 57, 239, 0.3);
+  color: #8839ef;
+}
+
+[data-theme="catppuccin-latte"] .ai-commit-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, rgba(136, 57, 239, 0.18), rgba(136, 57, 239, 0.12));
+  color: #7227d8;
+  border-color: #8839ef;
+}
+
 .checkbox-label {
   display: flex;
   align-items: center;

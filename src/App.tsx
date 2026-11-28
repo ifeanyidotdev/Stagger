@@ -3242,6 +3242,13 @@ function App() {
                         stagedFiles={stagedFiles}
                         handleCommit={handleCommit}
                         commits={commits}
+                        repoPath={repoPath}
+                        globalSettings={globalSettings}
+                        onOpenSettings={() => {
+                          setSettingsInitialTab('global-ai' as any);
+                          setIsSettingsOpen(true);
+                        }}
+                        addToast={addToast}
                       />
                     )}
                   </div>
